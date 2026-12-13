@@ -1,6 +1,6 @@
-using Identity.Admin.Auth;
 using Identity.Admin.Components.Layout;
 using Identity.Admin.Services;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace Identity.Admin.Tests;
 
@@ -9,10 +9,17 @@ public sealed class NavMenuTests : BunitContext
 {
     private IRenderedComponent<NavMenu> RenderAs(params string[] permissions)
     {
+        Services.AddScoped<ConsoleAccess>(_ => new FixedAccess(permissions));
         var auth = AddAuthorization();
         auth.SetAuthorized("admin");
-        auth.SetClaims(permissions.Select(p => new System.Security.Claims.Claim(ConsoleClaims.Permission, p)).ToArray());
         return Render<NavMenu>();
+    }
+
+    /// <summary>The menu reads permissions from the access context, so the test fixes that set.</summary>
+    private sealed class FixedAccess(params string[] permissions) : ConsoleAccess(null!, null)
+    {
+        public override Task<IReadOnlySet<string>> GetPermissionsAsync() =>
+            Task.FromResult<IReadOnlySet<string>>(permissions.ToHashSet(StringComparer.Ordinal));
     }
 
     private static string[] Links(IRenderedComponent<NavMenu> menu) =>
@@ -42,13 +49,14 @@ public sealed class NavMenuTests : BunitContext
         var menu = RenderAs(Permissions.UsersRead, Permissions.RolesRead, Permissions.ScopesRead, Permissions.ApplicationsRead,
             Permissions.SchedulesRead, Permissions.SettingsRead, Permissions.SystemRead);
 
-        Assert.Equal(["/", "/users", "/roles", "/scopes", "/applications", "/schedules", "/settings", "/tenants"], Links(menu));
+        Assert.Equal(["/", "/users", "/roles", "/scopes", "/claims", "/applications", "/schedules", "/settings", "/tenants"], Links(menu));
         Assert.NotNull(menu.Find("nav[aria-label]"));
     }
 
     [Fact]
     public void Anonymous_visitor_sees_no_menu()
     {
+        Services.AddScoped<ConsoleAccess>(_ => new FixedAccess());
         AddAuthorization();
 
         var menu = Render<NavMenu>();

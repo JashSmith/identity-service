@@ -1,0 +1,69 @@
+{
+  "runtimeTarget": {
+    "name": ".NETCoreApp,Version=v10.0",
+    "signature": ""
+  },
+  "compilationOptions": {},
+  "targets": {
+    ".NETCoreApp,Version=v10.0": {
+      "Nexid.Identity.Authorization.AspNetCore/1.0.0": {
+        "dependencies": {
+          "Nexid.Identity.Authorization": "1.0.0"
+        },
+        "runtime": {
+          "Nexid.Identity.Authorization.AspNetCore.dll": {}
+        }
+      },
+      "Identity.Contracts/1.0.0": {
+        "runtime": {
+          "Identity.Contracts.dll": {
+            "assemblyVersion": "1.0.0.0",
+            "fileVersion": "1.0.0.0"
+          }
+        }
+      },
+      "Nexid.Identity.Abstractions/1.0.0": {
+        "runtime": {
+          "Nexid.Identity.Abstractions.dll": {
+            "assemblyVersion": "1.0.0.0",
+            "fileVersion": "1.0.0.0"
+          }
+        }
+      },
+      "Nexid.Identity.Authorization/1.0.0": {
+        "dependencies": {
+          "Identity.Contracts": "1.0.0",
+          "Nexid.Identity.Abstractions": "1.0.0"
+        },
+        "runtime": {
+          "Nexid.Identity.Authorization.dll": {
+            "assemblyVersion": "1.0.0.0",
+            "fileVersion": "1.0.0.0"
+          }
+        }
+      }
+    }
+  },
+  "libraries": {
+    "Nexid.Identity.Authorization.AspNetCore/1.0.0": {
+      "type": "project",
+      "serviceable": false,
+      "sha512": ""
+    },
+    "Identity.Contracts/1.0.0": {
+      "type": "project",
+      "serviceable": false,
+      "sha512": ""
+    },
+    "Nexid.Identity.Abstractions/1.0.0": {
+      "type": "project",
+      "serviceable": false,
+      "sha512": ""
+    },
+    "Nexid.Identity.Authorization/1.0.0": {
+      "type": "project",
+      "serviceable": false,
+      "sha512": ""
+    }
+  }
+}

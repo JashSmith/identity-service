@@ -21,6 +21,6 @@
 <ItemGroup>
     <ProjectReference Include="../../src/Core/Identity.Domain/Identity.Domain.csproj" />
     <ProjectReference Include="../../src/Core/Identity.Application/Identity.Application.csproj" />
-    <ProjectReference Include="../../src/Packages/Avash.Identity.Authentication/Avash.Identity.Authentication.csproj" />
+    <ProjectReference Include="../../src/Packages/Nexid.Identity.Authentication/Nexid.Identity.Authentication.csproj" />
   </ItemGroup>
 </Project>

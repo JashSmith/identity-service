@@ -1,6 +1,6 @@
 using System.Net;
 using System.Net.Sockets;
-using Avash.Identity.Authentication.AspNetCore;
+using Nexid.Identity.Authentication.AspNetCore;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Http;
@@ -11,7 +11,7 @@ namespace Identity.E2E.Tests;
 
 /// <summary>
 /// A minimal server-rendered web application inside the test process, wired as the integration guide shows
-/// (AddAvashWebSso + MapAvashSso). Two of them prove single sign-on across applications.
+/// (AddNexidWebSso + MapNexidSso). Two of them prove single sign-on across applications.
 /// </summary>
 public sealed class WebSsoHost : IAsyncDisposable
 {
@@ -39,21 +39,21 @@ public sealed class WebSsoHost : IAsyncDisposable
         var builder = WebApplication.CreateSlimBuilder();
         builder.Logging.SetMinimumLevel(LogLevel.Warning);
         builder.WebHost.UseUrls(listenOnAllInterfaces ? $"http://0.0.0.0:{port}" : $"http://127.0.0.1:{port}");
-        builder.Services.AddAvashWebSso(o =>
+        builder.Services.AddNexidWebSso(o =>
         {
             o.Authority = gateway.ToString().TrimEnd('/');
             o.ClientId = clientId;
             o.ClientSecret = clientSecret;
             o.RequireHttpsMetadata = false;
             // Both test applications share the host name 127.0.0.1, so their cookies need different names.
-            o.CookieName = $".Avash.Sso.{clientId}";
+            o.CookieName = $".Nexid.Sso.{clientId}";
         });
         builder.Services.AddAuthorization();
 
         var app = builder.Build();
         app.UseAuthentication();
         app.UseAuthorization();
-        app.MapAvashSso();
+        app.MapNexidSso();
         app.MapGet("/me", (HttpContext http) => Results.Ok(new
         {
             name = http.User.Identity?.Name,

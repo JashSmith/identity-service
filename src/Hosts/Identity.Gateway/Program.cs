@@ -1,5 +1,8 @@
-using Avash.Identity.Authentication.AspNetCore;
-using Avash.Identity.Authorization.AspNetCore;
+using Nexid.Identity.Authentication.AspNetCore;
+using Nexid.Identity.Authorization.AspNetCore;
+using Microsoft.EntityFrameworkCore;
+using Identity.Application.Authorization;
+using Identity.Infrastructure.Persistence;
 using Identity.Gateway;
 using Identity.Application;
 using Identity.Contracts;
@@ -27,12 +30,23 @@ builder.Services.AddExceptionHandler<Identity.Gateway.Errors.GlobalExceptionHand
 builder.Services.AddValidatorsFromAssemblyContaining<ProvisioningOrchestrator>(includeInternalTypes: true);
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddHttpClient();
+
+// Authorization store owned by this service: applications, permissions, roles, groups,
+// claims and scopes. Users stay in Keycloak; only authorization data lives here.
+var authorizationConnection = builder.Configuration["Database:ConnectionStrings:postgres"];
+if (!string.IsNullOrWhiteSpace(authorizationConnection))
+{
+    builder.Services.AddDbContext<AuthorizationDbContext>(options => options.UseNpgsql(authorizationConnection));
+    builder.Services.AddScoped<IAccessActor, HttpAccessActor>();
+    builder.Services.AddAuthorizationUseCases();
+    builder.Services.AddAuthorizationPersistence();
+}
 builder.Services.AddScoped<ICurrentUserContext, HttpCurrentUserContext>();
 // One Keycloak realm per tenant (see Tenancy/Tenancy.cs); tokens of every tenant realm are accepted.
 var tenantRegistry = new Identity.Gateway.Tenancy.TenantRegistry(builder.Configuration);
 builder.Services.AddSingleton(tenantRegistry);
 builder.Services.AddSingleton<ITenantContext, Identity.Gateway.Tenancy.HttpTenantContext>();
-builder.Services.AddAvashAuthentication(options =>
+builder.Services.AddNexidAuthentication(options =>
 {
     options.Authority = authority;
     options.AdditionalAuthorities = tenantRegistry.All.Where(t => !ReferenceEquals(t, tenantRegistry.Default))
@@ -40,7 +54,10 @@ builder.Services.AddAvashAuthentication(options =>
     options.Audience = audience;
     options.RequireHttpsMetadata = bool.TryParse(requireHttpsMetadata, out var result) && result;
 });
-builder.Services.AddAvashAuthorization();
+builder.Services.AddNexidAuthorization();
+// Permission policies also read the authorization database: the user's access context is resolved for
+// the token's sub and cached per authorization version. Token claims remain a second source for now.
+builder.Services.AddSingleton<Microsoft.AspNetCore.Authorization.IAuthorizationHandler, DatabasePermissionHandler>();
 builder.Services.AddGrpc();
 
 builder.Services.Configure<Identity.Infrastructure.Keycloak.KeycloakOptions>(
@@ -56,13 +73,8 @@ builder.Services.AddSingleton<IUserSessionService>(sp =>
     sp.GetRequiredService<Identity.Infrastructure.Keycloak.KeycloakDirectoryAdapter>());
 builder.Services.AddSingleton<IRoleDirectory>(sp =>
     sp.GetRequiredService<Identity.Infrastructure.Keycloak.KeycloakDirectoryAdapter>());
-// Registered permissions are mirrored into Keycloak client roles per owning service client
-// so they reach token claims through the per-client oidc-usermodel-client-role-mapper.
-// Legacy realm-role path kept as fallback for tests / not-yet-migrated callers.
-// Mirroring is best-effort and never blocks registration or startup.
-builder.Services.AddHttpClient<Identity.Infrastructure.Keycloak.KeycloakClientRoleProvisioner>();
-builder.Services.AddTransient<IKeycloakClientRoleProvisioner>(sp =>
-    sp.GetRequiredService<Identity.Infrastructure.Keycloak.KeycloakClientRoleProvisioner>());
+builder.Services.AddSingleton<IAdminGroupDirectory>(sp =>
+    sp.GetRequiredService<Identity.Infrastructure.Keycloak.KeycloakDirectoryAdapter>());
 // Applications and their permission catalog (clients and client roles in Keycloak).
 builder.Services.AddHttpClient<Identity.Infrastructure.Keycloak.KeycloakApplicationCatalog>();
 builder.Services.AddTransient<Identity.Application.Permissions.IApplicationCatalog>(sp =>
@@ -73,6 +85,10 @@ builder.Services.AddTransient<Identity.Application.Permissions.IApplicationLogin
     sp.GetRequiredService<Identity.Infrastructure.Keycloak.KeycloakApplicationCatalog>());
 builder.Services.AddTransient<Identity.Application.Permissions.IApplicationLogoutSettings>(sp =>
     sp.GetRequiredService<Identity.Infrastructure.Keycloak.KeycloakApplicationCatalog>());
+// Applications and permission names still live in Keycloak; this copies the ones a role needs into the
+// authorization database, so role and claim checks read the database only.
+builder.Services.AddScoped<Identity.Application.Permissions.IPermissionCatalogSync,
+    Identity.Infrastructure.Keycloak.KeycloakPermissionCatalogSync>();
 
 // Dynamic roles/scope infrastructure
 builder.Services.AddMemoryCache();
@@ -89,28 +105,12 @@ builder.Services
         Identity.Application.Scope.DefaultScopeValueValidator>();
 builder.Services.AddSingleton<Identity.Application.Scope.IScopeValueValidatorRegistry,
     Identity.Application.Scope.ScopeValueValidatorRegistry>();
-builder.Services.AddSingleton<Identity.Application.Scope.ScopeAssignmentValidator>();
-// Scope registry backed by the reserved group iam-scope-registry.
-builder.Services.AddHttpClient<Identity.Infrastructure.Keycloak.Scope.KeycloakScopeRegistryStore>();
-builder.Services.AddSingleton<Identity.Application.Scope.IScopeDefinitionLookup>(sp =>
-    sp.GetRequiredService<Identity.Infrastructure.Keycloak.Scope.KeycloakScopeRegistryStore>());
-builder.Services.AddScoped<Identity.Application.Scope.IResourceScopeResolver>(sp =>
-    sp.GetRequiredService<Identity.Infrastructure.Keycloak.Scope.KeycloakScopeRegistryStore>());
-builder.Services.AddScoped<Identity.Application.Scope.IScopeCacheInvalidator>(sp =>
-    sp.GetRequiredService<Identity.Infrastructure.Keycloak.Scope.KeycloakScopeRegistryStore>());
-builder.Services.AddScoped<Identity.Application.Scope.IScopeRegistryAdmin>(sp =>
-    sp.GetRequiredService<Identity.Infrastructure.Keycloak.Scope.KeycloakScopeRegistryStore>());
-builder.Services.AddHttpClient<Identity.Infrastructure.Keycloak.Scope.KeycloakScopeAttributeStore>();
-builder.Services.AddScoped<Identity.Application.Scope.IUserScopeReader>(sp =>
-    sp.GetRequiredService<Identity.Infrastructure.Keycloak.Scope.KeycloakScopeAttributeStore>());
+// Scopes live in the authorization database, so the validator (and the lookup it uses) is scoped.
+builder.Services.AddScoped<Identity.Application.Scope.ScopeAssignmentValidator>();
+// The stores are registered by AddAuthorizationPersistence().
+builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddSingleton<Identity.Infrastructure.Keycloak.KeycloakAdminTokenCache>();
 builder.Services.AddHttpClient<Identity.Infrastructure.Keycloak.KeycloakAdminTokenProvider>();
-builder.Services.AddHttpClient<Identity.Infrastructure.Keycloak.KeycloakGroupBusinessRoleStore>();
-builder.Services.AddSingleton<IBusinessRoleStore>(sp =>
-    sp.GetRequiredService<Identity.Infrastructure.Keycloak.KeycloakGroupBusinessRoleStore>());
-// One scope store: IScopedAccessStore (the user's own assignments) and IUserScopeReader (merged view).
-builder.Services.AddSingleton<IScopedAccessStore>(sp =>
-    sp.GetRequiredService<Identity.Infrastructure.Keycloak.Scope.KeycloakScopeAttributeStore>());
 builder.Services.AddHttpClient<Identity.Infrastructure.Keycloak.KeycloakUserProvisioner>();
 builder.Services.AddSingleton<IUserProvisioningService>(sp =>
     sp.GetRequiredService<Identity.Infrastructure.Keycloak.KeycloakUserProvisioner>());
@@ -127,7 +127,7 @@ builder.Services.AddHttpClient<Identity.Infrastructure.Keycloak.KeycloakSmsSetti
 builder.Services.AddSingleton<Identity.Application.Sms.ISmsSettingsStore>(sp =>
     sp.GetRequiredService<Identity.Infrastructure.Keycloak.KeycloakSmsSettingsStore>());
 builder.Services.AddSingleton<Identity.Application.Sms.SmsService>();
-// SMS sign-in: Keycloak's Avash authenticators make and check the codes; the gateway delivers them (SmsLoginEndpoints).
+// SMS sign-in: Keycloak's Nexid authenticators make and check the codes; the gateway delivers them (SmsLoginEndpoints).
 builder.Services.AddHttpClient<Identity.Infrastructure.Keycloak.KeycloakSmsLoginSettingsStore>();
 builder.Services.AddSingleton<Identity.Application.Sms.ISmsLoginSettingsStore>(sp =>
     sp.GetRequiredService<Identity.Infrastructure.Keycloak.KeycloakSmsLoginSettingsStore>());
@@ -141,18 +141,16 @@ builder.Services.AddSingleton<Identity.Application.Audit.IAuditEventReader>(sp =
     sp.GetRequiredService<Identity.Infrastructure.Keycloak.KeycloakAuditAdapter>());
 builder.Services.AddSingleton<Identity.Application.Audit.AuditService>();
 builder.Services.AddHttpClient<Identity.Infrastructure.Keycloak.KeycloakAccessScheduleStore>();
-builder.Services.AddSingleton<Identity.Application.Schedules.IAccessScheduleStore>(sp =>
+// Schedules read the business roles, which live in the authorization database, so the store is scoped.
+builder.Services.AddScoped<Identity.Application.Schedules.IAccessScheduleStore>(sp =>
     sp.GetRequiredService<Identity.Infrastructure.Keycloak.KeycloakAccessScheduleStore>());
 builder.Services.AddSingleton(builder.Configuration.GetSection("Identity:Schedules").Get<Identity.Application.Schedules.AccessScheduleOptions>()
     ?? new Identity.Application.Schedules.AccessScheduleOptions());
 builder.Services.AddSingleton(TimeProvider.System);
-builder.Services.AddSingleton<Identity.Application.Schedules.AccessScheduleService>();
+builder.Services.AddScoped<Identity.Application.Schedules.AccessScheduleService>();
 builder.Services.AddHttpClient<Identity.Infrastructure.Keycloak.KeycloakUserLifecycleAdapter>();
 builder.Services.AddSingleton<IUserLifecycleService>(sp =>
     sp.GetRequiredService<Identity.Infrastructure.Keycloak.KeycloakUserLifecycleAdapter>());
-builder.Services.AddHttpClient<Identity.Infrastructure.Keycloak.KeycloakUserGroupMembership>();
-builder.Services.AddSingleton<IUserRoleMapping>(sp =>
-    sp.GetRequiredService<Identity.Infrastructure.Keycloak.KeycloakUserGroupMembership>());
 builder.Services.AddScoped<ProvisioningOrchestrator>(sp =>
     new ProvisioningOrchestrator(
         sp.GetRequiredService<IUserProvisioningService>(),
@@ -165,10 +163,6 @@ builder.Services.AddScoped<ProvisioningOrchestrator>(sp =>
         sp.GetRequiredService<Identity.Application.Scope.IScopeDefinitionLookup>()));
 builder.Services.AddScoped<ICurrentAdministrator, HttpCurrentAdministrator>();
 builder.Services.AddScoped<DelegationGuard>();
-builder.Services.AddHttpClient<Identity.Infrastructure.Keycloak.KeycloakIamAccessClaimMapper>();
-builder.Services.AddHttpClient<Identity.Infrastructure.Keycloak.KeycloakScopeClaimMapper>();
-builder.Services.AddTransient<Identity.Infrastructure.Keycloak.Scope.IScopeAttributeProvisioner,
-    Identity.Infrastructure.Keycloak.Scope.ScopeAttributeProvisioner>();
 // Singleton so the cached required-profile attributes are shared by every endpoint and the
 // orchestrator; AddHttpClient alone would register it transient and defeat the cache.
 builder.Services.AddSingleton<Identity.Infrastructure.Keycloak.KeycloakUserProfileHardening>(sp =>
@@ -182,6 +176,7 @@ builder.Services.AddSingleton<Identity.Infrastructure.Keycloak.KeycloakUserProfi
 builder.Services.AddSingleton<IUserProfileRequirements>(sp =>
     sp.GetRequiredService<Identity.Infrastructure.Keycloak.KeycloakUserProfileHardening>());
 builder.Services.AddTransient<Identity.Infrastructure.Keycloak.GatewayPermissionRegistrar>();
+builder.Services.AddTransient<Identity.Gateway.Bootstrap.DatabasePermissionRegistrar>();
 
 
 builder.Services.AddHealthChecks();
@@ -275,9 +270,10 @@ app.MapGet("/api/identity/tenants", (Identity.Gateway.Tenancy.TenantRegistry ten
     .Produces<Identity.Gateway.Tenancy.TenantDto[]>(200);
 app.MapBusinessRoles();
 app.MapScopeAdmin();
+app.MapClaims();
 app.MapAccessContext();
 app.MapPermissions();
-app.MapGrpcService<Avash.Identity.Grpc.IdentityGrpcService>();
+app.MapGrpcService<Nexid.Identity.Grpc.IdentityGrpcService>();
 // Unknown API routes answer with a 404 problem.
 app.MapFallback("/api/{**path}", () =>
     Error.NotFound("route.not_found", "No API endpoint matches this path.").ToProblem());

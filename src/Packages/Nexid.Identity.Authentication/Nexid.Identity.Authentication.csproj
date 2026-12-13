@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+    <PropertyGroup>
+        <RootNamespace>Nexid.Identity.Authentication</RootNamespace>
+        <AssemblyName>Nexid.Identity.Authentication</AssemblyName>
+        <PackageId>Nexid.Identity.Authentication</PackageId>
+    </PropertyGroup>
+    <ItemGroup>
+        <PackageReference Include="Microsoft.IdentityModel.Tokens"/>
+    </ItemGroup>
+</Project>

@@ -4,6 +4,7 @@
 
 - [پیش‌نیازها](#پیشنیازها)
 - [اجرا](#اجرا)
+- [اجرا با اسکریپت](#اجرا-با-اسکریپت)
 - [بررسی سلامت](#بررسی-سلامت)
 - [اولین ورود](#اولین-ورود)
 - [تست‌ها](#تستها)
@@ -34,14 +35,39 @@ dotnet run --project src/Hosts/Identity.AppHost --launch-profile http
 | منبع | توضیح |
 |---|---|
 | ‏`postgres` | پایگاه داده Keycloak؛ ظرف ماندگار است و با توقف Stack پاک نمی‌شود |
-| ‏`keycloak` | ‏Import ‏Realm سازمان آوش (`avash`) و تم فارسی `avash` |
+| ‏`keycloak` | ‏Import ‏Realm سازمان نکسید (`nexid`) و تم فارسی `nexid` |
 | ‏`redis` | ‏Cache |
 | ‏`identity-gateway` | درگاه هویت |
 | ‏`identity-admin` | کنسول مدیریت |
 
 رمزهای Clientها و رمز مدیر Keycloak به‌صورت پارامتر Aspire ساخته و در User Secrets پروژه AppHost نگه داشته می‌شوند و در مخزن ذخیره نمی‌شوند.
 
-‏Realm فقط وقتی Import می‌شود که هنوز وجود نداشته باشد. اگر ظرف `postgres` از نسخه‌های قبلی، Realmهای `company` و `acme` را نگه داشته است، ظرف و Volume آن را یک بار پاک کنید تا Stack فقط با سازمان آوش بالا بیاید. کاربرانی که در آن Realmها ساخته شده‌اند هم پاک می‌شوند.
+‏Realm فقط وقتی Import می‌شود که هنوز وجود نداشته باشد. اگر ظرف `postgres` از نسخه‌های قبلی، Realmهای `company` و `acme` را نگه داشته است، ظرف و Volume آن را یک بار پاک کنید تا Stack فقط با سازمان نکسید بالا بیاید. کاربرانی که در آن Realmها ساخته شده‌اند هم پاک می‌شوند.
+
+## اجرا با اسکریپت
+
+دو اسکریپت، کل سامانه را با یک فرمان بالا و پایین می‌آورند. اسکریپت اجرا تا سالم شدن درگاه و بالا آمدن کنسول صبر می‌کند:
+
+```bash
+bash scripts/run-stack.sh              # ساخت و اجرای کامل سامانه
+bash scripts/run-stack.sh --no-build   # اجرا بدون ساخت (پس از یک ساخت موفق)
+bash scripts/run-stack.sh --status     # گزارش وضعیت سامانه
+bash scripts/stop-stack.sh             # توقف کامل
+```
+
+‏AppHost در پس‌زمینه و در نشست جداگانه اجرا می‌شود؛ لاگ آن در `/tmp/identity-stack.log` و شماره پردازه آن در `/tmp/identity-stack.pid` است. بستن پنجره ترمینال سامانه را متوقف نمی‌کند.
+
+‏`stop-stack.sh` پردازه‌های AppHost، درگاه و کنسول را می‌بندد و ظرف‌های `keycloak-*` و `redis-*` را حذف می‌کند. ظرف `identity-postgres` عمداً روشن می‌ماند، چون داده‌های Keycloak را نگه می‌دارد.
+
+### اجرای تنها کنسول
+
+‏AppHost فهرست سازمان‌ها و رمز کلاینت کنسول را خودش به کنسول می‌دهد. برای اجرای کنسول به‌تنهایی، در حالی که سامانه بالاست، از این فرمان استفاده کنید تا رمز کلاینت از User Secrets پروژه AppHost خوانده شود:
+
+```bash
+bash scripts/run-console.sh
+```
+
+بدون این اسکریپت، کنسول فهرست سازمان‌ها را از `appsettings.Development.json` می‌خواند و رمز کلاینت را ندارد؛ در این حالت پیام «هیچ سازمانی پیکربندی نشده است» یا خطای ورود می‌بینید.
 
 ## بررسی سلامت
 
@@ -55,7 +81,7 @@ curl http://localhost:5090/alive         # کنسول
 
 ## اولین ورود
 
-1. ‏`http://localhost:5090` را باز کنید و سازمان «آوش» را انتخاب کنید.
+1. ‏`http://localhost:5090` را باز کنید و سازمان «نکسید» را انتخاب کنید.
 2. در صفحه ورود فارسی با `admin` و رمز `admin` وارد شوید. این کاربر فقط برای محیط توسعه است.
 3. از بخش «نقش‌ها» یک نقش بسازید و از بخش «کاربران» کاربری با آن نقش و محدوده دلخواه ایجاد کنید.
 
@@ -63,7 +89,7 @@ curl http://localhost:5090/alive         # کنسول
 
 ```bash
 curl -X POST http://localhost:5080/api/identity/auth/login \
-  -H "X-Tenant-Id: avash" \
+  -H "X-Tenant-Id: nexid" \
   -d "grant_type=password&username=admin&password=admin"
 ```
 
@@ -134,7 +160,7 @@ docker ps --format '{{.Names}}' | grep -E '^(keycloak|redis)-' | xargs -r docker
 | ‏`Port(s) ... already in use` هنگام اجرای AppHost | یک Stack دیگر (اجرای دوم AppHost یا تست‌های E2E که همین پورت‌ها را می‌گیرند) در حال اجراست. آن را متوقف کنید و ظرف‌های `keycloak-*` و `redis-*` باقی‌مانده را حذف کنید. پیش از این بررسی، همین وضعیت پس از دو دقیقه با `TimeoutRejectedException` و `The JSON-RPC connection with the remote party was lost` تمام می‌شد. |
 | ‏`TimeoutRejectedException` پس از دو دقیقه، بدون اشغال بودن پورت‌ها | پروکسی سیستمی ویندوز درخواست‌های `localhost` را هم به پروکسی می‌فرستاد. AppHost و سرویس‌ها اکنون `localhost` و `127.0.0.1` را همیشه مستقیم صدا می‌زنند (`LoopbackProxyBypass`)؛ در تنظیمات پروکسی ویندوز هم بهتر است «برای نشانی‌های محلی از پروکسی استفاده نشود» روشن باشد. |
 | ‏`/health` با `schedule-authenticator failed: auth_flow.not_found` | فایل افزونه Keycloak از شاخه‌ای قدیمی‌تر از پایگاه داده ساخته شده است (مثلاً مراحل ورود با پیامک در Realm هست ولی در jar نیست). در شاخه فعلی `bash scripts/build-keycloak-extensions.sh` را اجرا و Stack را دوباره راه‌اندازی کنید. |
-| خطای 431 هنگام ورود | سرآیند Cookie از حد Keycloak بزرگ‌تر شده است. مرورگر Cookieهای همه‌ی پورت‌های یک نام میزبان (مثلاً `localhost`، از جمله داشبورد Aspire و پروژه‌های دیگر) را به Keycloak هم می‌فرستد. مرورگر روی HTTPS با Keycloak از HTTP/2 استفاده می‌کند و Keycloak در HTTP/2 به‌طور پیش‌فرض بیش از 8192 بایت سرآیند نمی‌پذیرد (`quarkus.http.limits.max-header-list-size`). ‏AppHost این حد را با `QUARKUS_HTTP_LIMITS_MAX_HEADER_LIST_SIZE=32768` بالا می‌برد؛ در محیط عملیاتی همین متغیر را روی Keycloak تنظیم کنید. کنسول و بسته `AddAvashWebSso` هم نشست را سمت سرور نگه می‌دارند و در Cookie فقط یک کلید کوتاه می‌گذارند. اگر باز هم دیدید، Cookieهای `localhost` را از مرورگر پاک کنید. |
+| خطای 431 هنگام ورود | سرآیند Cookie از حد Keycloak بزرگ‌تر شده است. مرورگر Cookieهای همه‌ی پورت‌های یک نام میزبان (مثلاً `localhost`، از جمله داشبورد Aspire و پروژه‌های دیگر) را به Keycloak هم می‌فرستد. مرورگر روی HTTPS با Keycloak از HTTP/2 استفاده می‌کند و Keycloak در HTTP/2 به‌طور پیش‌فرض بیش از 8192 بایت سرآیند نمی‌پذیرد (`quarkus.http.limits.max-header-list-size`). ‏AppHost این حد را با `QUARKUS_HTTP_LIMITS_MAX_HEADER_LIST_SIZE=32768` بالا می‌برد؛ در محیط عملیاتی همین متغیر را روی Keycloak تنظیم کنید. کنسول و بسته `AddNexidWebSso` هم نشست را سمت سرور نگه می‌دارند و در Cookie فقط یک کلید کوتاه می‌گذارند. اگر باز هم دیدید، Cookieهای `localhost` را از مرورگر پاک کنید. |
 | «سرویس ورود موقتاً در دسترس نیست» در صفحه ورود کنسول | کنسول به Keycloak وصل نشد؛ وضعیت Keycloak را در داشبورد Aspire ببینید. |
 | خطاهای `ERR_NO_BUFFER_SPACE`، ‏`ERR_ADDRESS_IN_USE` یا `WSAENOBUFS` | پورت‌های موقت ویندوز تمام شده‌اند. با `netstat -ano` پردازه‌ای را که هزاران اتصال باز دارد پیدا و دوباره اجرا کنید (معمولاً `com.docker.backend`، یعنی Docker Desktop). |
 | خطای SSL روی آدرس Keycloak | پورت در اختیار برنامه دیگری است یا گواهی توسعه معتبر نیست (`dotnet dev-certs https --trust`). |

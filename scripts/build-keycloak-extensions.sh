@@ -10,11 +10,11 @@ if command -v cygpath >/dev/null 2>&1; then src="$(cygpath -w "$root/keycloak/ex
 
 MSYS_NO_PATHCONV=1 docker run --rm \
   -v "$src:/build" \
-  -v avash-keycloak-maven:/root/.m2 \
+  -v nexid-keycloak-maven:/root/.m2 \
   -w /build \
   maven:3.9-eclipse-temurin-21 \
   mvn -B -q package
 
 mkdir -p "$root/keycloak/providers"
-cp "$root/keycloak/extensions/target/avash-keycloak-extensions.jar" "$root/keycloak/providers/"
-echo "Built keycloak/providers/avash-keycloak-extensions.jar"
+cp "$root/keycloak/extensions/target/nexid-keycloak-extensions.jar" "$root/keycloak/providers/"
+echo "Built keycloak/providers/nexid-keycloak-extensions.jar"

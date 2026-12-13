@@ -2,7 +2,7 @@
 // PostgreSQL (Keycloak's database) -> Keycloak -> Identity Gateway -> admin console, plus Redis as cache.
 // The gateway keeps no database of its own; Keycloak is the single source of truth.
 
-const string KeycloakRealm = "avash";
+const string KeycloakRealm = "nexid";
 const string KeycloakImageTag = "26.4";
 // Fixed so the token issuer stays stable across runs; 8080 is avoided because it is
 // commonly taken by other local web servers.
@@ -21,6 +21,8 @@ var postgres = builder.AddPostgres("postgres")
     .WithDataVolume("identity-postgres-data")
     .WithLifetime(ContainerLifetime.Persistent);
 var keycloakDb = postgres.AddDatabase("keycloak-db", databaseName: "keycloak");
+// The gateway owns roles, groups, permissions, claims and scopes in its own database.
+var authorizationDb = postgres.AddDatabase("authorization-db", databaseName: "identity_authorization");
 
 var redis = builder.AddRedis("redis")
     .WithDataVolume("identity-redis-data");
@@ -40,14 +42,14 @@ var gatewayClientSecret = ClientSecret("gateway-client-secret");
 var gatewayAdminClientSecret = ClientSecret("gateway-admin-client-secret");
 // The admin console's OIDC client; the gateway creates it in every tenant realm with this secret.
 var adminConsoleClientSecret = ClientSecret("admin-console-client-secret");
-// Shared by Keycloak's Avash SMS authenticators and the gateway: signs the "send this SMS code" calls.
+// Shared by Keycloak's Nexid SMS authenticators and the gateway: signs the "send this SMS code" calls.
 var smsHookSecret = ClientSecret("sms-hook-secret");
 const string AdminConsoleUrl = "http://localhost:5090";
 
 var keycloak = builder.AddKeycloak("keycloak", port: KeycloakPort, keycloakAdmin, keycloakAdminPassword)
     .WithImageTag(KeycloakImageTag)
     .WithRealmImport(KeycloakAssets("realms"))
-    // Custom themes (e.g. "avash": Persian RTL login); Keycloak's built-in themes live in its jars, not in this folder.
+    // Custom themes (e.g. "nexid": Persian RTL login); Keycloak's built-in themes live in its jars, not in this folder.
     .WithBindMount(KeycloakAssets("themes"), "/opt/keycloak/themes", isReadOnly: true)
     // Extensions built by scripts/build-keycloak-extensions.sh (e.g. the weekly-schedule authenticator).
     .WithBindMount(KeycloakAssets("providers"), "/opt/keycloak/providers", isReadOnly: true)
@@ -63,7 +65,7 @@ var keycloak = builder.AddKeycloak("keycloak", port: KeycloakPort, keycloakAdmin
     .WithEnvironment("QUARKUS_HTTP_LIMITS_MAX_HEADER_LIST_SIZE", "32768")
     .WithEnvironment("GATEWAY_CLIENT_SECRET", gatewayClientSecret)
     .WithEnvironment("GATEWAY_ADMIN_CLIENT_SECRET", gatewayAdminClientSecret)
-    .WithEnvironment("AVASH_SMS_HOOK_SECRET", smsHookSecret)
+    .WithEnvironment("NEXID_SMS_HOOK_SECRET", smsHookSecret)
     .WaitFor(keycloakDb);
 
 var keycloakHttp = keycloak.GetEndpoint("http");
@@ -82,22 +84,25 @@ var gateway = builder.AddProject<Projects.Identity_Gateway>("identity-gateway")
     .WithEnvironment("Identity__AdminConsole__ClientSecret", adminConsoleClientSecret)
     .WithEnvironment("Identity__Redis__Configuration", redis.Resource.ConnectionStringExpression)
     .WithEnvironment("Identity__SmsLogin__HookSecret", smsHookSecret)
+    // The authorization database; the gateway applies its idempotent schema at startup.
+    .WithEnvironment("Database__ConnectionStrings__postgres", authorizationDb.Resource.ConnectionStringExpression)
     .WithHttpHealthCheck("/health/live")
+    .WaitFor(authorizationDb)
     .WaitFor(keycloak)
     .WaitFor(redis);
 
 var gatewayHttp = gateway.GetEndpoint("http");
 // Keycloak (a container) calls the gateway to deliver SMS sign-in codes; Aspire resolves the host address for it.
-keycloak.WithEnvironment("AVASH_GATEWAY_URL", gatewayHttp);
+keycloak.WithEnvironment("NEXID_GATEWAY_URL", gatewayHttp);
 gateway.WithEnvironment("Identity__PublicBaseUrl", gatewayHttp);
 
-// Persian (RTL) admin console: signs in through Keycloak (Avash login theme) and calls the gateway API.
+// Persian (RTL) admin console: signs in through Keycloak (Nexid login theme) and calls the gateway API.
 builder.AddProject<Projects.Identity_Admin>("identity-admin")
     .WithEnvironment("Console__KeycloakBaseUrl", keycloakHttp)
     .WithEnvironment("Console__GatewayBaseUrl", gatewayHttp)
     .WithEnvironment("Console__ClientSecret", adminConsoleClientSecret)
-    .WithEnvironment("Console__Tenants__0__Id", "avash")
-    .WithEnvironment("Console__Tenants__0__DisplayName", "آوش")
+    .WithEnvironment("Console__Tenants__0__Id", "nexid")
+    .WithEnvironment("Console__Tenants__0__DisplayName", "نکسید")
     .WithEnvironment("Console__Tenants__0__Realm", KeycloakRealm)
     .WithHttpHealthCheck("/alive")
     .WaitFor(gateway);

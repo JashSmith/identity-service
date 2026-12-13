@@ -7,7 +7,7 @@
 - [ورود مرکزی با برند اختصاصی](#ورود-مرکزی-با-برند-اختصاصی)
   - [قواعد برند](#قواعد-برند)
 - [قالب کاملاً اختصاصی](#قالب-کاملاً-اختصاصی)
-  - [ساخت قالب از روی avash](#ساخت-قالب-از-روی-avash)
+  - [ساخت قالب از روی nexid](#ساخت-قالب-از-روی-nexid)
   - [نصب قالب](#نصب-قالب)
 - [فرم ورود داخل اپلیکیشن](#فرم-ورود-داخل-اپلیکیشن)
 - [صفحه ورود مرکزی سازمان](#صفحه-ورود-مرکزی-سازمان)
@@ -77,9 +77,9 @@ flowchart TD
 
 قالب اختصاصی یک قالب ورود (login theme) Keycloak است که با FreeMarker و CSS نوشته می‌شود. وقتی قالب روی سرور نصب شد، در کنسول در فهرست «قالب نصب‌شده» ظاهر می‌شود.
 
-### ساخت قالب از روی avash
+### ساخت قالب از روی nexid
 
-ساده‌ترین شروع، ارث‌بری از قالب `avash` است که فارسی، راست‌به‌چپ، با فونت وزیرمتن و حالت تیره است:
+ساده‌ترین شروع، ارث‌بری از قالب `nexid` است که فارسی، راست‌به‌چپ، با فونت وزیرمتن و حالت تیره است:
 
 ```text
 keycloak/themes/crm/login/
@@ -90,17 +90,17 @@ keycloak/themes/crm/login/
 
 ```properties
 # keycloak/themes/crm/login/theme.properties
-parent=avash
+parent=nexid
 import=common/keycloak
 locales=fa,en
 rtlLanguageCodes=fa
 darkMode=true
-styles=css/styles.css css/avash.css css/crm.css
+styles=css/styles.css css/nexid.css css/crm.css
 ```
 
 ```css
 /* keycloak/themes/crm/login/resources/css/crm.css */
-:root { --avash-brand: #7B3F61; }
+:root { --nexid-brand: #7B3F61; }
 #kc-header-wrapper::before {
     content: "";
     display: block;
@@ -109,7 +109,7 @@ styles=css/styles.css css/avash.css css/crm.css
 }
 ```
 
-برای تغییرهای بیشتر، فایل‌های `.ftl` قالب `keycloak.v2` را در پوشه قالب خود بازنویسی کنید. هر فایلی که بازنویسی شود با ارتقای Keycloak باید دوباره بررسی شود؛ برای همین `avash` فقط `footer.ftl` را بازنویسی کرده است، که Keycloak خودش برای همین کار گذاشته است.
+برای تغییرهای بیشتر، فایل‌های `.ftl` قالب `keycloak.v2` را در پوشه قالب خود بازنویسی کنید. هر فایلی که بازنویسی شود با ارتقای Keycloak باید دوباره بررسی شود؛ برای همین `nexid` فقط `footer.ftl` را بازنویسی کرده است، که Keycloak خودش برای همین کار گذاشته است.
 
 ### نصب قالب
 
@@ -129,16 +129,16 @@ styles=css/styles.css css/avash.css css/crm.css
 
 ## صفحه ورود مرکزی سازمان
 
-صفحه مرکزی در «تنظیمات احراز هویت ← صفحه ورود» انتخاب می‌شود. قالب پیش‌فرض `avash` است. همه اپلیکیشن‌هایی که در حالت «ورود مرکزی سازمان» هستند، همین صفحه را نشان می‌دهند.
+صفحه مرکزی در «تنظیمات احراز هویت ← صفحه ورود» انتخاب می‌شود. قالب پیش‌فرض `nexid` است. همه اپلیکیشن‌هایی که در حالت «ورود مرکزی سازمان» هستند، همین صفحه را نشان می‌دهند.
 
 ## نحوه ذخیره در Keycloak
 
 | ویژگی کلاینت | معنا |
 |---|---|
 | ‏`iam.login.mode` | ‏`inherit`، ‏`branded`، ‏`theme` یا `embedded` |
-| ‏`login_theme` | قالب ورود این اپلیکیشن؛ خالی یعنی قالب سازمان، `avash` در حالت برند |
+| ‏`login_theme` | قالب ورود این اپلیکیشن؛ خالی یعنی قالب سازمان، `nexid` در حالت برند |
 | ‏`iam.login.title`، ‏`iam.login.subtitle` | عنوان و متن زیر آن |
 | ‏`iam.login.logo_url`، ‏`iam.login.primary_color`، ‏`iam.login.background` | لوگو، رنگ و پس‌زمینه |
 | ‏`directAccessGrantsEnabled` | ورود مستقیم؛ فقط در حالت `embedded` روشن است |
 
-قالب `avash` این ویژگی‌ها را در `footer.ftl` از شیء `client` می‌خواند و در کارت ورود نشان می‌دهد. API مربوط در [خلاصه API](api.md#صفحه-ورود-هر-اپلیکیشن) آمده است.
+قالب `nexid` این ویژگی‌ها را در `footer.ftl` از شیء `client` می‌خواند و در کارت ورود نشان می‌دهد. API مربوط در [خلاصه API](api.md#صفحه-ورود-هر-اپلیکیشن) آمده است.

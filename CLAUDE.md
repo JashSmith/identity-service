@@ -11,14 +11,18 @@ admins while exposing most of its features: authentication on behalf of users an
 applications/modules, permissions, business roles, users, runtime scopes, weekly access schedules
 and auth settings, plus a Persian (RTL) admin console.
 
-Consumer services use the `Avash.Identity.*` packages (bearer authentication for APIs, `AddAvashWebSso` +
-`MapAvashSso` for server-rendered web apps/BFFs with single sign-on and back-channel logout, authorization,
+Consumer services use the `Nexid.Identity.*` packages (bearer authentication for APIs, `AddNexidWebSso` +
+`MapNexidSso` for server-rendered web apps/BFFs with single sign-on and back-channel logout, authorization,
 access context, permission discovery/registration).
 
 ## Binding architecture decisions (owner, 2026-10-30)
 - **Keycloak is the only data store.** The gateway owns no database. Everything (applications,
   permissions, roles, scopes, schedules, settings) is stored as Keycloak entities and attributes.
   Redis is a cache only. Do not add EF Core, SQLite or any gateway-owned DB.
+  **Superseded in part (owner, 2026-12-12):** ownership of roles, groups, permissions, claims and
+  scopes moves to this service, stored in its own PostgreSQL database (`idn_` tables, see
+  `docs/plan-authorization-refactor.md`); Keycloak keeps identity only (users, credentials, sessions,
+  tokens, MFA, federation). Schedules and settings stay in Keycloak until a later phase.
 - Signing keys are managed inside Keycloak. There is no key-management module and no Vault.
 - Keycloak's database is **PostgreSQL**.
 - Local orchestration is **.NET Aspire** (`src/Hosts/Identity.AppHost`). There is no docker-compose.
@@ -28,14 +32,14 @@ access context, permission discovery/registration).
 - Auth types to support: direct login via gateway APIs, SSO with a per-application login page
   (`login_theme` client attribute), LDAP/Active Directory (user federation), OTP/MFA.
   SMS sign-in (owner, 2026-11-05): per tenant `off`, `passwordless` (mobile number + code) or `second-factor`
-  (password + code), on Keycloak's login page and in the gateway login API. Keycloak's Avash authenticators make and
+  (password + code), on Keycloak's login page and in the gateway login API. Keycloak's Nexid authenticators make and
   check the codes; they call the gateway (HMAC-signed) to deliver them through the tenant's SMS provider.
 
 ## Keycloak storage model (target)
 | Concept | Keycloak entity |
 |---|---|
 | Tenant | Realm |
-| Application | Client; display metadata in client attributes. Login page mode in `iam.login.mode`: `inherit` (realm theme), `branded` (`login_theme=avash` + `iam.login.{title,subtitle,logo_url,primary_color,background}`, rendered by `keycloak/themes/avash/login/footer.ftl`), `theme` (any installed theme in `login_theme`), `embedded` (app's own form via the direct login API; only this mode enables `directAccessGrantsEnabled`) |
+| Application | Client; display metadata in client attributes. Login page mode in `iam.login.mode`: `inherit` (realm theme), `branded` (`login_theme=nexid` + `iam.login.{title,subtitle,logo_url,primary_color,background}`, rendered by `keycloak/themes/nexid/login/footer.ftl`), `theme` (any installed theme in `login_theme`), `embedded` (app's own form via the direct login API; only this mode enables `directAccessGrantsEnabled`) |
 | Permission | Client role named `Module:Resource:Action`; emitted as `App:Module:Resource:Action`. Source (manual/synced) and deprecation live in role attributes. The admin UI builds a tree with "check all" per level from these segments, plus "all Read of an app" |
 | Business role | Group. Permissions = client-role mappings. Attributes: display name, required scope keys (e.g. province+city required, district optional), schedule |
 | Scope keys | Attributes of the `iam-scope-registry` group (owner's existing model; keep it) |
@@ -44,7 +48,7 @@ access context, permission discovery/registration).
 | Audit | Keycloak admin events + login events |
 | Auth settings | Realm settings, authentication flows, OTP/password policies, identity providers, LDAP components |
 | SMS settings | Realm attributes `iam.sms.enabled`, `iam.sms.provider`, `iam.sms.<provider>.<field>`. Keycloak replaces the whole attribute map on a realm PUT: always read, merge, write the full map |
-| SMS sign-in | Realm attributes `iam.smslogin.{mode,code_length,ttl_seconds,resend_seconds,max_attempts}` (read by the Keycloak authenticators). User mobile number: attribute `phone_number` (+989..., unique, admin-only, set only via `PhoneNumber`). Flows: `avash-browser` gets `avash-sms-otp` in its forms sub-flow and the alternative sub-flow `avash-browser sms`; `avash-direct-grant` (built by the gateway) is bound only while SMS sign-in is on. The gateway only toggles requirements after adding the steps once |
+| SMS sign-in | Realm attributes `iam.smslogin.{mode,code_length,ttl_seconds,resend_seconds,max_attempts}` (read by the Keycloak authenticators). User mobile number: attribute `phone_number` (+989..., unique, admin-only, set only via `PhoneNumber`). Flows: `nexid-browser` gets `nexid-sms-otp` in its forms sub-flow and the alternative sub-flow `nexid-browser sms`; `nexid-direct-grant` (built by the gateway) is bound only while SMS sign-in is on. The gateway only toggles requirements after adding the steps once |
 
 The super-admin group `super-admins` must always exist and hold every permission.
 Delegated admins may only manage users inside their own scope and grant only what they hold.
@@ -58,10 +62,10 @@ Delegated admins may only manage users inside their own scope and grant only wha
 | `src/Hosts/Identity.Admin` | Persian RTL admin console (Radzen Blazor, interactive server, OIDC code + PKCE per tenant) |
 | `src/Core/Identity.Application` / `Identity.Domain` / `Identity.Contracts` | Use cases, domain, DTOs |
 | `src/Infrastructure/Identity.Infrastructure.Keycloak` / `.Redis` / `.Sms` / `Identity.Infrastructure` | Adapters (`.Sms`: SMS providers; add one with `AddSmsProvider<T>()`) |
-| `src/Packages/Avash.Identity.*` | Consumer packages |
+| `src/Packages/Nexid.Identity.*` | Consumer packages |
 | `tools/Identity.TenantProvisioning` | Operator tool: creates a new tenant realm with master credentials (the gateway never gets them) |
-| `keycloak/realms` | Realm import: `avash` (آوش), the only organization (imported only when the realm does not exist) |
-| `keycloak/themes` | Keycloak themes mounted into the container (Persian `avash` login theme) |
+| `keycloak/realms` | Realm import: `nexid` (نکسید), the only organization (imported only when the realm does not exist) |
+| `keycloak/themes` | Keycloak themes mounted into the container (Persian `nexid` login theme) |
 | `keycloak/extensions` | Java Keycloak extensions (weekly-schedule authenticator; SMS sign-in authenticators with their login templates and messages in `theme-resources`), built and unit-tested in Docker by `scripts/build-keycloak-extensions.sh` into `keycloak/providers` |
 | `scripts/smoke-test.sh` | Business-flow smoke test against a running stack |
 | `tests/Identity.Admin.Tests` | bUnit tests of the console (design-system components, menu permissions, Persian formatting) |
@@ -104,8 +108,8 @@ Use the `run-stack` skill to start, verify and stop the stack correctly.
   After upgrading Radzen.Blazor rerun `python scripts/generate-radzen-dark-css.py`.
 
 ## Environment gotchas
-- Keycloak reaches the gateway at `AVASH_GATEWAY_URL` (Aspire resolves it, `aspire.dev.internal`); the HMAC secret is the
-  generated Aspire parameter `sms-hook-secret` (`AVASH_SMS_HOOK_SECRET` / `Identity__SmsLogin__HookSecret`).
+- Keycloak reaches the gateway at `NEXID_GATEWAY_URL` (Aspire resolves it, `aspire.dev.internal`); the HMAC secret is the
+  generated Aspire parameter `sms-hook-secret` (`NEXID_SMS_HOOK_SECRET` / `Identity__SmsLogin__HookSecret`).
 - Two failed sign-ins of one user within a second lock it for 60 s (Keycloak's quick-login check), also in tests.
   In `second-factor` mode the admin needs a code too: tests take the admin token first and always switch back to `off`.
 - Port 8080 is taken by a local Apache on the owner's machine; Keycloak runs on **18080**,

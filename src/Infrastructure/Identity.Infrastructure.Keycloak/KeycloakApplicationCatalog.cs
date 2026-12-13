@@ -22,7 +22,6 @@ public sealed partial class KeycloakApplicationCatalog(
     HttpClient http,
     IOptions<KeycloakOptions> opts,
     KeycloakAdminTokenProvider tokenProvider,
-    IKeycloakClientRoleProvisioner superAdmins,
     ILogger<KeycloakApplicationCatalog> logger) : IApplicationCatalog, IPermissionCatalog
 {
     public const string ApplicationAttribute = "iam.application";
@@ -121,14 +120,9 @@ public sealed partial class KeycloakApplicationCatalog(
         var created = await _api.CreateAsync("clients", body, "application", ct, includeKeycloakMessage: true);
         if (!created.IsSuccess) return created.Error!;
 
-        var claims = await EnsurePermissionClaimsAsync(ct);
-        if (!claims.IsSuccess)
-        {
-            // An application whose permissions never reach tokens is useless: remove it again.
-            var removed = await _api.SendWithoutResultAsync(HttpMethod.Delete, $"clients/{Uri.EscapeDataString(created.Value)}", null, "application", ct);
-            if (!removed.IsSuccess) logger.LogError("Application {ClientId} could not be provisioned or removed again", request.ClientId);
-            return claims.Error!;
-        }
+        // Keep the token scope in place for the new client (audience; obsolete permission mappers removed).
+        var scope = await EnsureAccessScopeAsync(ct);
+        if (!scope.IsSuccess) logger.LogWarning("Application {ClientId} was created but the access scope could not be refreshed", request.ClientId);
         return await SecretAsync(request.ClientId, regenerate: false, ct);
     }
 
@@ -168,9 +162,7 @@ public sealed partial class KeycloakApplicationCatalog(
         var client = await FindApplicationAsync(clientId, ct);
         if (!client.IsSuccess) return client.Error!;
 
-        var deleted = await _api.SendWithoutResultAsync(HttpMethod.Delete, $"clients/{Uri.EscapeDataString(client.Value.Uuid)}", null, "application", ct);
-        if (!deleted.IsSuccess) return deleted;
-        return await EnsurePermissionClaimsAsync(ct);
+        return await _api.SendWithoutResultAsync(HttpMethod.Delete, $"clients/{Uri.EscapeDataString(client.Value.Uuid)}", null, "application", ct);
     }
 
     public Task<Result<ApplicationSecretResponse>> RotateSecretAsync(string clientId, CancellationToken ct) =>
@@ -194,31 +186,29 @@ public sealed partial class KeycloakApplicationCatalog(
         await _api.SendAsync(HttpMethod.Get, path, null, "application", ct);
 
     /// <summary>
-    /// One client scope (<c>iam-permissions</c>, a realm default and assigned to every client) with one
-    /// client-role mapper per application; each mapper prefixes that application's roles with its client id,
-    /// so the <c>permissions</c> claim contains <c>{clientId}:{Module}:{Resource}:{Action}</c> and nothing else.
+    /// One client scope (<c>iam-permissions</c>, a realm default and assigned to every client) that makes
+    /// application tokens acceptable to the gateway. Permissions no longer travel in tokens: the obsolete
+    /// per-application role mappers are removed, and services read <c>/api/identity/access-context</c>.
     /// </summary>
-    public async Task<Result> EnsurePermissionClaimsAsync(CancellationToken ct)
+    public async Task<Result> EnsureAccessScopeAsync(CancellationToken ct)
     {
-        var applications = await ApplicationClientsAsync(ct);
-        if (!applications.IsSuccess) return applications.Error!;
         var scopeId = await EnsureClientScopeAsync(ct);
         if (!scopeId.IsSuccess) return scopeId.Error!;
 
         var mappersPath = $"client-scopes/{Uri.EscapeDataString(scopeId.Value)}/protocol-mappers/models";
         var mappers = await _api.GetAsync(mappersPath, "client_scope", ct);
         if (!mappers.IsSuccess) return mappers.Error!;
-        var wanted = applications.Value.Select(a => a.ClientId).ToHashSet(StringComparer.Ordinal);
-        var existing = mappers.Value.EnumerateArray()
-            .Select(m => (Id: KeycloakAdminApi.GetString(m, "id"), Name: KeycloakAdminApi.GetString(m, "name")))
-            .Where(m => m.Id is not null && m.Name is not null && m.Name.StartsWith("perm-", StringComparison.Ordinal))
-            .ToArray();
 
-        foreach (var clientId in wanted.Where(c => existing.All(m => m.Name != MapperName(c))))
+        foreach (var stale in mappers.Value.EnumerateArray()
+                     .Where(m => (KeycloakAdminApi.GetString(m, "name") ?? "").StartsWith("perm-", StringComparison.Ordinal))
+                     .Select(m => KeycloakAdminApi.GetString(m, "id"))
+                     .OfType<string>())
         {
-            var created = await _api.SendWithoutResultAsync(HttpMethod.Post, mappersPath, PermissionMapper(clientId), "client_scope", ct);
-            if (!created.IsSuccess) return created;
+            var removed = await _api.SendWithoutResultAsync(HttpMethod.Delete,
+                $"{mappersPath}/{Uri.EscapeDataString(stale)}", null, "client_scope", ct);
+            if (!removed.IsSuccess) return removed;
         }
+
         // Every application's tokens must be accepted by the gateway (e.g. to register its manifest).
         if (!mappers.Value.EnumerateArray().Any(m => KeycloakAdminApi.GetString(m, "name") == GatewayAudienceMapper))
         {
@@ -236,12 +226,6 @@ public sealed partial class KeycloakApplicationCatalog(
             }, "client_scope", ct);
             if (!created.IsSuccess) return created;
         }
-        foreach (var stale in existing.Where(m => !wanted.Contains(m.Name!["perm-".Length..])))
-        {
-            var removed = await _api.SendWithoutResultAsync(HttpMethod.Delete, $"{mappersPath}/{Uri.EscapeDataString(stale.Id!)}", null, "client_scope", ct);
-            if (!removed.IsSuccess) return removed;
-        }
-
         var realmDefaults = await _api.GetAsync("default-default-client-scopes", "client_scope", ct);
         if (!realmDefaults.IsSuccess) return realmDefaults.Error!;
         if (!realmDefaults.Value.EnumerateArray().Any(s => KeycloakAdminApi.GetString(s, "id") == scopeId.Value))
@@ -275,32 +259,12 @@ public sealed partial class KeycloakApplicationCatalog(
         var created = await _api.CreateAsync("client-scopes", new
         {
             name = PermissionScope,
-            description = "Emits application permissions as {clientId}:{Module}:{Resource}:{Action} in the permissions claim",
+            description = "Makes application tokens acceptable to the gateway; permissions come from the access context",
             protocol = "openid-connect",
             attributes = new Dictionary<string, string> { ["include.in.token.scope"] = "false", ["display.on.consent.screen"] = "false" },
         }, "client_scope", ct);
         return created;
     }
-
-    private static string MapperName(string clientId) => $"perm-{clientId}";
-
-    private static object PermissionMapper(string clientId) => new
-    {
-        name = MapperName(clientId),
-        protocol = "openid-connect",
-        protocolMapper = "oidc-usermodel-client-role-mapper",
-        config = new Dictionary<string, string>
-        {
-            ["usermodel.clientRoleMapping.clientId"] = clientId,
-            ["usermodel.clientRoleMapping.rolePrefix"] = $"{clientId}:",
-            ["claim.name"] = "permissions",
-            ["jsonType.label"] = "String",
-            ["multivalued"] = "true",
-            ["access.token.claim"] = "true",
-            ["userinfo.token.claim"] = "true",
-            ["id.token.claim"] = "false",
-        },
-    };
 
     // ---------------- permissions ----------------
 
@@ -365,8 +329,6 @@ public sealed partial class KeycloakApplicationCatalog(
 
         var created = await CreateRoleAsync(client.Value, name.Local, request.DisplayName, request.Description, "manual", ct);
         if (!created.IsSuccess) return created.Error!;
-        var granted = await superAdmins.ReconcileAdminAsync(ct);
-        if (!granted.IsSuccess) return granted.Error!;
         return await GetPermissionAsync(client.Value, name.Local, ct);
     }
 
@@ -442,8 +404,6 @@ public sealed partial class KeycloakApplicationCatalog(
             deprecated.Add(gone.Name);
         }
 
-        var granted = await superAdmins.ReconcileAdminAsync(ct);
-        if (!granted.IsSuccess) return granted.Error!;
         logger.LogInformation("Registered {Count} permission(s) for {Application}; {Deprecated} deprecated",
             manifest.Permissions.Count, application, deprecated.Count);
         return new ManifestRegistrationResponse(application, manifest.ManifestVersion, manifest.ManifestHash, true, deprecated);

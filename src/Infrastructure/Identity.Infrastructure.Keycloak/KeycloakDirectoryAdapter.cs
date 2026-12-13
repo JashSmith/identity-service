@@ -18,7 +18,7 @@ public sealed class KeycloakDirectoryAdapter(
     KeycloakAdminTokenProvider tokenProvider,
     ICacheInvalidationService? cacheInvalidator = null,
     ILogger<KeycloakDirectoryAdapter>? logger = null)
-    : IUserDirectory, IRoleDirectory, IUserSessionService
+    : IUserDirectory, IRoleDirectory, IUserSessionService, IAdminGroupDirectory
 {
     private const string UserResource = "user";
     private const string RoleResource = "role";
@@ -88,6 +88,23 @@ public sealed class KeycloakDirectoryAdapter(
             $"{UserPath(id)}/groups?search={Uri.EscapeDataString(ReservedGroups.SuperAdmins)}&briefRepresentation=true", UserResource, ct);
         if (!groups.IsSuccess) return NamedNotFound(groups.Error!, id);
         return groups.Value.EnumerateArray().Any(g => KeycloakAdminApi.GetString(g, "name") == ReservedGroups.SuperAdmins);
+    }
+
+    public async Task<Result<IReadOnlyCollection<string>>> GetMemberIdsAsync(string groupName, CancellationToken ct)
+    {
+        var groups = await _api.GetAsync(
+            $"groups?search={Uri.EscapeDataString(groupName)}&exact=true&briefRepresentation=true", "group", ct);
+        if (!groups.IsSuccess) return groups.Error!;
+        var groupId = groups.Value.EnumerateArray()
+            .Where(g => KeycloakAdminApi.GetString(g, "name") == groupName)
+            .Select(g => KeycloakAdminApi.GetString(g, "id"))
+            .FirstOrDefault();
+        if (groupId is null) return Array.Empty<string>();
+
+        var members = await _api.GetAllAsync($"groups/{Uri.EscapeDataString(groupId)}/members", "group", ct);
+        if (!members.IsSuccess) return members.Error!;
+        return members.Value.Select(m => KeycloakAdminApi.GetString(m, "id")).OfType<string>()
+            .Distinct(StringComparer.Ordinal).ToArray();
     }
 
     public async Task<Result<IReadOnlyCollection<PermissionDto>>> GetUserPermissionsAsync(string id, CancellationToken ct)

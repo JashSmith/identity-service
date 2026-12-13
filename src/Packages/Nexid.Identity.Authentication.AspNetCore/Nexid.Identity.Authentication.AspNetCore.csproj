@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+    <PropertyGroup>
+        <RootNamespace>Nexid.Identity.Authentication.AspNetCore</RootNamespace>
+        <AssemblyName>Nexid.Identity.Authentication.AspNetCore</AssemblyName>
+        <PackageId>Nexid.Identity.Authentication.AspNetCore</PackageId>
+    </PropertyGroup>
+    <ItemGroup>
+        <FrameworkReference Include="Microsoft.AspNetCore.App"/>
+    </ItemGroup>
+    <ItemGroup>
+        <ProjectReference Include="../Nexid.Identity.Authentication/Nexid.Identity.Authentication.csproj"/>
+        <PackageReference Include="Microsoft.AspNetCore.Authentication.JwtBearer"/>
+        <PackageReference Include="Microsoft.AspNetCore.Authentication.OpenIdConnect"/>
+    </ItemGroup>
+</Project>

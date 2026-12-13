@@ -1,5 +1,5 @@
-com.avash.identity.keycloak.schedule.AccessScheduleAuthenticatorFactory
-com.avash.identity.keycloak.sms.SmsAuthenticatorFactories$Login
-com.avash.identity.keycloak.sms.SmsAuthenticatorFactories$Otp
-com.avash.identity.keycloak.sms.SmsAuthenticatorFactories$DirectLogin
-com.avash.identity.keycloak.sms.SmsAuthenticatorFactories$DirectOtp
+com.nexid.identity.keycloak.schedule.AccessScheduleAuthenticatorFactory
+com.nexid.identity.keycloak.sms.SmsAuthenticatorFactories$Login
+com.nexid.identity.keycloak.sms.SmsAuthenticatorFactories$Otp
+com.nexid.identity.keycloak.sms.SmsAuthenticatorFactories$DirectLogin
+com.nexid.identity.keycloak.sms.SmsAuthenticatorFactories$DirectOtp

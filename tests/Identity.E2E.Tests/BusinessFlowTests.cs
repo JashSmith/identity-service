@@ -159,7 +159,7 @@ public sealed class BusinessFlowTests(IdentityStack stack)
             Assert.Equal(HttpStatusCode.Created, created.StatusCode);
             secret = (await JsonAsync(created)).GetProperty("clientSecret").GetString()!;
         }
-        var loginPage = $"/realms/avash/protocol/openid-connect/auth?client_id={application}&redirect_uri={Uri.EscapeDataString(callback)}&response_type=code&scope=openid&ui_locales=fa";
+        var loginPage = $"/realms/nexid/protocol/openid-connect/auth?client_id={application}&redirect_uri={Uri.EscapeDataString(callback)}&response_type=code&scope=openid&ui_locales=fa";
         Task<HttpResponseMessage> SetMode(object body) => stack.CallAsync(HttpMethod.Put, $"/api/identity/applications/{application}/login-page", admin, body);
         async Task<HttpStatusCode> DirectLogin()
         {
@@ -173,9 +173,9 @@ public sealed class BusinessFlowTests(IdentityStack stack)
         using (var branded = await SetMode(new { mode = "branded", branding = new { title = $"سامانه {Run}", primaryColor = "#26428B", background = "plain" } }))
             Assert.Equal(HttpStatusCode.OK, branded.StatusCode);
         var brandedHtml = await stack.Keycloak.GetStringAsync(loginPage);
-        Assert.Contains("class=\"avash-brand\"", brandedHtml);
+        Assert.Contains("class=\"nexid-brand\"", brandedHtml);
         Assert.Contains($"سامانه {Run}", brandedHtml);
-        Assert.Contains("--avash-brand: #26428B", brandedHtml);
+        Assert.Contains("--nexid-brand: #26428B", brandedHtml);
         Assert.Equal(HttpStatusCode.BadRequest, await DirectLogin());
 
         using (var embedded = await SetMode(new { mode = "embedded" }))
@@ -183,17 +183,17 @@ public sealed class BusinessFlowTests(IdentityStack stack)
         Assert.Equal(HttpStatusCode.OK, await DirectLogin());
 
         using (await SetMode(new { mode = "inherit" })) { }
-        Assert.DoesNotContain("class=\"avash-brand\"", await stack.Keycloak.GetStringAsync(loginPage));
+        Assert.DoesNotContain("class=\"nexid-brand\"", await stack.Keycloak.GetStringAsync(loginPage));
         Assert.Equal(HttpStatusCode.BadRequest, await DirectLogin());
     }
 
     [E2EFact]
     public async Task Tokens_are_refused_for_an_unknown_tenant()
     {
-        var avash = await stack.LoginAsync(Admin, Admin);
+        var nexid = await stack.LoginAsync(Admin, Admin);
 
-        using var own = await stack.CallAsync(HttpMethod.Get, "/api/identity/business-roles", avash);
-        using var unknown = await stack.CallAsync(HttpMethod.Get, "/api/identity/business-roles", avash, tenant: "ghost");
+        using var own = await stack.CallAsync(HttpMethod.Get, "/api/identity/business-roles", nexid);
+        using var unknown = await stack.CallAsync(HttpMethod.Get, "/api/identity/business-roles", nexid, tenant: "ghost");
 
         Assert.Equal(HttpStatusCode.OK, own.StatusCode);
         Assert.Equal(HttpStatusCode.BadRequest, unknown.StatusCode);
@@ -203,9 +203,9 @@ public sealed class BusinessFlowTests(IdentityStack stack)
     public async Task Admin_console_renders_the_chosen_theme_on_the_first_paint()
     {
         using var dark = new HttpRequestMessage(HttpMethod.Get, "/login");
-        dark.Headers.Add("Cookie", "avash-theme=dark");
+        dark.Headers.Add("Cookie", "nexid-theme=dark");
         using var forged = new HttpRequestMessage(HttpMethod.Get, "/login");
-        forged.Headers.Add("Cookie", "avash-theme=%22%3E%3Cscript%3E");
+        forged.Headers.Add("Cookie", "nexid-theme=%22%3E%3Cscript%3E");
 
         var darkPage = await (await stack.Console.SendAsync(dark)).Content.ReadAsStringAsync();
         var forgedPage = await (await stack.Console.SendAsync(forged)).Content.ReadAsStringAsync();
@@ -223,6 +223,6 @@ public sealed class BusinessFlowTests(IdentityStack stack)
 
         Assert.Equal(HttpStatusCode.OK, login.StatusCode);
         Assert.Contains("dir=\"rtl\"", page);
-        Assert.Contains("/auth/login/avash", page);
+        Assert.Contains("/auth/login/nexid", page);
     }
 }

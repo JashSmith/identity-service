@@ -1328,34 +1328,6 @@
           }
         },
         {
-          "name": "ReconcileAdminPermissions",
-          "request": {
-            "method": "POST",
-            "header": [
-              {
-                "key": "X-Tenant-Id",
-                "value": "{{tenant}}",
-                "disabled": true,
-                "description": "Only for a non-default tenant (organisation)."
-              }
-            ],
-            "url": {
-              "raw": "{{gateway}}/api/identity/permissions/reconcile-admin",
-              "host": [
-                "{{gateway}}"
-              ],
-              "path": [
-                "api",
-                "identity",
-                "permissions",
-                "reconcile-admin"
-              ],
-              "variable": [],
-              "query": []
-            }
-          }
-        },
-        {
           "name": "RegisterPermissions",
           "request": {
             "method": "POST",

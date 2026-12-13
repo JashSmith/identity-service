@@ -57,9 +57,9 @@ public sealed record ScopeRules(string Key, string? Parent, IReadOnlyCollection<
 public sealed record ResourceScopeMappingDto(string Key, IReadOnlyCollection<string> Scopes);
 
 /// <summary>
-/// Administration of the scope registry (the iam-scope-registry group). Errors: scope.not_found,
-/// scope.already_exists, or a Keycloak availability error. Creating a scope also declares its user
-/// attribute and token claim; when that fails the scope is removed again.
+/// Administration of the scope registry owned by this service's database. Errors: scope.not_found,
+/// scope.already_exists, scope.parent_not_found, scope.parent_cycle, scope.duplicate_values or
+/// scope.invalid_parent_value.
 /// </summary>
 public interface IScopeRegistryAdmin
 {

@@ -1,5 +1,5 @@
-using Avash.Identity.Abstractions;
-using Avash.Identity.PermissionDiscovery;
+using Nexid.Identity.Abstractions;
+using Nexid.Identity.PermissionDiscovery;
 
 namespace Identity.Authorization.Tests;
 

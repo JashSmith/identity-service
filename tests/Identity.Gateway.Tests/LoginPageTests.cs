@@ -22,7 +22,7 @@ public sealed class LoginPageTests
             """)!.AsObject();
 
         public List<(HttpMethod Method, string Path)> Requests { get; } = [];
-        public string[] Themes { get; set; } = ["avash", "base", "keycloak.v2", "crm-theme"];
+        public string[] Themes { get; set; } = ["nexid", "base", "keycloak.v2", "crm-theme"];
 
         protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken ct)
         {
@@ -50,17 +50,11 @@ public sealed class LoginPageTests
         public bool DirectGrants => Client["directAccessGrantsEnabled"]?.GetValue<bool>() ?? false;
     }
 
-    private sealed class NoSuperAdmins : IKeycloakClientRoleProvisioner
-    {
-        public Task<Result<int>> ReconcileAdminAsync(CancellationToken ct) => Task.FromResult(Result<int>.Success(0));
-        public Task<Result> EnsureSuperAdminGroupAsync(CancellationToken ct) => Task.FromResult(Result.Success());
-    }
-
     private static KeycloakApplicationCatalog Catalog(FakeKeycloak kc)
     {
-        var options = Options.Create(new KeycloakOptions { BaseUrl = "http://kc.test", Realm = "avash", AdminClientSecret = "s" });
+        var options = Options.Create(new KeycloakOptions { BaseUrl = "http://kc.test", Realm = "nexid", AdminClientSecret = "s" });
         return new KeycloakApplicationCatalog(new HttpClient(kc), options,
-            new KeycloakAdminTokenProvider(new HttpClient(kc), options), new NoSuperAdmins(), NullLogger<KeycloakApplicationCatalog>.Instance);
+            new KeycloakAdminTokenProvider(new HttpClient(kc), options), NullLogger<KeycloakApplicationCatalog>.Instance);
     }
 
     private static readonly LoginPageBrandingDto Brand = new("سامانه مشتریان", "خوش آمدید", "https://cdn.example/logo.svg", "#26428b", "gradient");
@@ -75,14 +69,14 @@ public sealed class LoginPageTests
     }
 
     [Fact]
-    public async Task Branded_mode_uses_the_avash_theme_and_stores_the_branding_on_the_client()
+    public async Task Branded_mode_uses_the_nexid_theme_and_stores_the_branding_on_the_client()
     {
         var kc = new FakeKeycloak();
 
         var page = await Catalog(kc).SetLoginPageAsync("crm", new UpdateLoginPageRequest(LoginPageModes.Branded, null, Brand), CancellationToken.None);
 
         Assert.True(page.IsSuccess);
-        Assert.Equal("avash", kc.Attribute("login_theme"));
+        Assert.Equal("nexid", kc.Attribute("login_theme"));
         Assert.Equal("branded", kc.Attribute("iam.login.mode"));
         Assert.Equal("سامانه مشتریان", kc.Attribute("iam.login.title"));
         Assert.Equal("#26428B", kc.Attribute("iam.login.primary_color"));
@@ -180,12 +174,12 @@ public sealed class LoginPageTests
     [Fact]
     public async Task Installed_themes_come_from_serverinfo_sorted()
     {
-        var kc = new FakeKeycloak { Themes = ["keycloak.v2", "avash", "crm-theme"] };
+        var kc = new FakeKeycloak { Themes = ["keycloak.v2", "nexid", "crm-theme"] };
 
         var themes = await Catalog(kc).ListLoginThemesAsync(CancellationToken.None);
 
-        Assert.Equal(["avash", "crm-theme", "keycloak.v2"], themes.Value.Themes);
-        Assert.Equal("avash", themes.Value.BrandedTheme);
+        Assert.Equal(["crm-theme", "keycloak.v2", "nexid"], themes.Value.Themes);
+        Assert.Equal("nexid", themes.Value.BrandedTheme);
         Assert.Contains(kc.Requests, r => r.Path == "/admin/serverinfo");
     }
 

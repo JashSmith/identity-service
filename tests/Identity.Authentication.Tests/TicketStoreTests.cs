@@ -1,5 +1,5 @@
 using System.Security.Claims;
-using Avash.Identity.Authentication.AspNetCore;
+using Nexid.Identity.Authentication.AspNetCore;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.Extensions.Caching.Distributed;
@@ -40,7 +40,7 @@ public sealed class TicketStoreTests
         var store = new DistributedCacheTicketStore(_cache, new EphemeralDataProtectionProvider());
 
         var key = await store.StoreAsync(Ticket());
-        var raw = System.Text.Encoding.UTF8.GetString((await _cache.GetAsync("avash-ticket:" + key))!);
+        var raw = System.Text.Encoding.UTF8.GetString((await _cache.GetAsync("nexid-ticket:" + key))!);
 
         Assert.DoesNotContain("crm:Sales:Invoice", raw, StringComparison.Ordinal);
     }
@@ -64,7 +64,7 @@ public sealed class TicketStoreTests
         var otherMachine = new DistributedCacheTicketStore(_cache, new EphemeralDataProtectionProvider());
 
         Assert.Null(await otherMachine.RetrieveAsync(key));
-        Assert.Null(await _cache.GetAsync("avash-ticket:" + key));
+        Assert.Null(await _cache.GetAsync("nexid-ticket:" + key));
     }
 
     [Fact]
@@ -76,6 +76,6 @@ public sealed class TicketStoreTests
 
         var key = await store.StoreAsync(ticket);
 
-        Assert.Null(await _cache.GetAsync("avash-ticket:" + key));
+        Assert.Null(await _cache.GetAsync("nexid-ticket:" + key));
     }
 }

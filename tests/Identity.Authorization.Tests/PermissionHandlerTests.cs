@@ -1,6 +1,6 @@
 using System.Security.Claims;
-using Avash.Identity.Authorization;
-using Avash.Identity.Authorization.AspNetCore;
+using Nexid.Identity.Authorization;
+using Nexid.Identity.Authorization.AspNetCore;
 using Microsoft.AspNetCore.Authorization;
 
 namespace Identity.Authorization.Tests;

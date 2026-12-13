@@ -25,7 +25,7 @@
 |---|---|
 | درگاه (Authority) | آدرس درگاه هویت، مثلاً `https://identity.example.com`. پروژه‌ها فقط آدرس درگاه را می‌دانند، نه Keycloak را |
 | اپلیکیشن | هر پروژه یک اپلیکیشن با شناسه (Client id) و کلید محرمانه (Client secret) دارد |
-| دسترسی | نامی به شکل `اپلیکیشن:ماژول:منبع:عمل` مثل `crm:Orders:Order:View` که در توکن کاربر در ادعای `permissions` می‌آید |
+| دسترسی | نامی به شکل `اپلیکیشن:ماژول:منبع:عمل` مثل `crm:Orders:Order:View`؛ سرویس آن را از `/api/identity/access-context` می‌خواند |
 | نقش | مجموعه‌ای از دسترسی‌ها که به کاربر داده می‌شود |
 | محدوده | داده‌هایی که کاربر به آن دسترسی دارد، مثل استان یا شعبه؛ در توکن با ادعاهای `authz.scope.<key>` |
 | ورود یکپارچه (SSO) | کاربری که یک بار وارد شده، در اپلیکیشن‌های دیگر همان سازمان بدون رمز وارد می‌شود |
@@ -64,9 +64,9 @@ sequenceDiagram
 
 | پروژه شما | روش | بسته یا ابزار |
 |---|---|---|
-| وب‌اپلیکیشن سمت سرور (MVC، ‏Razor Pages، ‏Blazor Server) | ورود یکپارچه با کوکی | ‏`AddAvashWebSso` |
-| ‏API که توکن می‌پذیرد | توکن Bearer | ‏`AddAvashAuthentication` |
-| ‏SPA (React، ‏Angular، ‏Vue) | یک BFF کوچک با `AddAvashWebSso`، یا کتابخانه OIDC در مرورگر | ‏`oidc-client-ts` |
+| وب‌اپلیکیشن سمت سرور (MVC، ‏Razor Pages، ‏Blazor Server) | ورود یکپارچه با کوکی | ‏`AddNexidWebSso` |
+| ‏API که توکن می‌پذیرد | توکن Bearer | ‏`AddNexidAuthentication` |
+| ‏SPA (React، ‏Angular، ‏Vue) | یک BFF کوچک با `AddNexidWebSso`، یا کتابخانه OIDC در مرورگر | ‏`oidc-client-ts` |
 | ‏Java، ‏Python، ‏Go، ‏PHP، ... | هر کتابخانه استاندارد OpenID Connect | تنظیمات بخش «هر زبان دیگر» |
 | اپلیکیشن داخلی با فرم ورود اختصاصی | ورود مستقیم با API درگاه (بدون SSO) | ‏`POST /api/identity/auth/login` |
 | سرویس به سرویس، کار زمان‌بندی‌شده | ‏client credentials | شناسه و کلید خود سرویس |
@@ -74,23 +74,23 @@ sequenceDiagram
 ## وب‌اپلیکیشن .NET با ورود یکپارچه
 
 ```bash
-dotnet add package Avash.Identity.Authentication.AspNetCore
-dotnet add package Avash.Identity.Authorization.AspNetCore
+dotnet add package Nexid.Identity.Authentication.AspNetCore
+dotnet add package Nexid.Identity.Authorization.AspNetCore
 ```
 
 ```csharp
-builder.Services.AddAvashWebSso(o =>
+builder.Services.AddNexidWebSso(o =>
 {
     o.Authority = "https://identity.example.com";            // درگاه، نه Keycloak
     o.ClientId = "crm";
     o.ClientSecret = builder.Configuration["Identity:ClientSecret"]!;
 });
-builder.Services.AddAvashAuthorization(o => o.ApplicationId = "crm");
+builder.Services.AddNexidAuthorization(o => o.ApplicationId = "crm");
 
 var app = builder.Build();
 app.UseAuthentication();
 app.UseAuthorization();
-app.MapAvashSso();   // /auth/login ، /auth/logout ، /auth/backchannel-logout
+app.MapNexidSso();   // /auth/login ، /auth/logout ، /auth/backchannel-logout
 
 app.MapGet("/orders", () => "...").RequireAuthorization("Orders:Order:View");
 ```
@@ -124,7 +124,7 @@ var accessToken = await httpContext.GetTokenAsync("access_token");
 خروج از یک اپلیکیشن، نشست SSO سازمان را می‌بندد. برای اینکه اپلیکیشن‌های دیگری که کاربر در آن‌ها وارد شده هم کوکی خود را باطل کنند:
 
 1. در کنسول، «راهنمای اتصال» اپلیکیشن را باز کنید.
-2. در «آدرس خروج سمت سرور»، آدرس `https://crm.example.com/auth/backchannel-logout` را وارد کنید (این مسیر را `MapAvashSso` می‌سازد). Keycloak باید بتواند این آدرس را صدا بزند.
+2. در «آدرس خروج سمت سرور»، آدرس `https://crm.example.com/auth/backchannel-logout` را وارد کنید (این مسیر را `MapNexidSso` می‌سازد). Keycloak باید بتواند این آدرس را صدا بزند.
 3. در «آدرس‌های مجاز پس از خروج»، آدرس `https://crm.example.com/signout-callback-oidc` را وارد کنید.
 
 بسته، توکن خروجی را که Keycloak می‌فرستد بررسی می‌کند: امضا، صادرکننده، مخاطب، رویداد back-channel logout و نبودن nonce. نشست بسته‌شده را تا پایان عمر کوکی به خاطر می‌سپارد.
@@ -142,17 +142,23 @@ builder.Services.AddStackExchangeRedisCache(o => o.Configuration = builder.Confi
 ## سرویس API در .NET
 
 ```csharp
-builder.Services.AddAvashAuthentication(o =>
+builder.Services.AddNexidAuthentication(o =>
 {
     o.Authority = "https://identity.example.com";
     o.AcceptIssuerFromDiscovery = true;
 });
-builder.Services.AddAvashAuthorization(o => o.ApplicationId = "orders");
+builder.Services.AddNexidAuthorization(o => o.ApplicationId = "orders");
+builder.Services.AddNexidAccessContext(o => o.GatewayBaseUrl = "https://identity.example.com");
 
 app.MapGet("/api/orders", ListOrders).RequireAuthorization("Orders:Order:View");
 ```
 
-نام هر policy همان دسترسی محلی است (`ماژول:منبع:عمل`). بسته آن را با شناسه اپلیکیشن کامل می‌کند و در ادعای `permissions` توکن جستجو می‌کند. نقش‌های خود Keycloak، حتی `realm-admin`، دسترسی حساب نمی‌شوند.
+نام هر policy همان دسترسی محلی است (`ماژول:منبع:عمل`). بسته آن را با شناسه اپلیکیشن کامل می‌کند و
+دسترسی‌ها را از `/api/identity/access-context` درگاه می‌خواند (درگاه پاسخ را کش می‌کند، پس هر درخواست یک تماس
+دیتابیس نیست). توکن کاربر فقط شناسه و نام کاربری دارد. نقش‌های خود Keycloak، حتی `realm-admin`، دسترسی حساب نمی‌شوند.
+
+‏`AddNexidAccessContext` را حتماً ثبت کنید؛ بدون آن هیچ دسترسی‌ای داده نمی‌شود، چون توکن دیگر ادعای `permissions`,
+‏`authz.scope.<key>` یا `iam_access` ندارد.
 
 ### ثبت خودکار دسترسی‌ها
 
@@ -183,10 +189,10 @@ builder.Services.AddPermissionRegistration(o =>
 
 ```csharp
 // زمینه دسترسی: نقش‌ها و محدوده‌های کاربر از درگاه
-builder.Services.AddAvashAccessContext(o => o.GatewayBaseUrl = "https://identity.example.com");
+builder.Services.AddNexidAccessContext(o => o.GatewayBaseUrl = "https://identity.example.com");
 
 // برنامه زمانی هفتگی روی همه policyها
-builder.Services.AddAvashAccessSchedules(o => o.GatewayBaseUrl = "https://identity.example.com");
+builder.Services.AddNexidAccessSchedules(o => o.GatewayBaseUrl = "https://identity.example.com");
 ```
 
 ```csharp
@@ -201,7 +207,7 @@ app.MapGet("/api/orders/{id}", async (string id, string region, ICurrentAccessCo
 
 ## اپلیکیشن تک‌صفحه‌ای (SPA)
 
-روش پیشنهادی **BFF** است: یک بک‌اند کوچک .NET با `AddAvashWebSso` که کوکی می‌دهد و درخواست‌های API را با توکن کاربر جلو می‌برد. توکن هرگز در مرورگر نمی‌ماند و XSS نمی‌تواند آن را بدزدد.
+روش پیشنهادی **BFF** است: یک بک‌اند کوچک .NET با `AddNexidWebSso` که کوکی می‌دهد و درخواست‌های API را با توکن کاربر جلو می‌برد. توکن هرگز در مرورگر نمی‌ماند و XSS نمی‌تواند آن را بدزدد.
 
 اگر SPA باید مستقیم وصل شود، از کتابخانه استاندارد استفاده کنید. اپلیکیشن مرورگری کلید محرمانه ندارد، پس باید یک کلاینت عمومی (public client) برایش تعریف شود:
 
@@ -231,8 +237,7 @@ await users.signinRedirect();
 | ‏client_id و client_secret | از کنسول |
 | روش | ‏Authorization Code با PKCE (‏S256) |
 | ‏scope | ‏`openid` |
-| دسترسی‌ها | ادعای `permissions` در access token |
-| محدوده‌ها | ادعاهای `authz.scope.<key>` در access token |
+| دسترسی‌ها و محدوده‌ها | `GET /api/identity/access-context` با همان توکن |
 | زبان صفحه ورود | پارامتر `ui_locales=fa` |
 
 صادرکننده توکن‌ها (فیلد `issuer` سند discovery) خود Keycloak است، نه آدرس درگاه. کتابخانه‌هایی که آدرس پیکربندی‌شده را با issuer مقایسه می‌کنند، باید issuer را از سند discovery درگاه بپذیرند (مثل `AcceptIssuerFromDiscovery` در بسته .NET) یا endpointها را صریح بگیرند. نمونه برای Spring Boot با endpointهای صریح (مقادیر را از discovery درگاه کپی کنید):
@@ -243,14 +248,14 @@ spring:
     oauth2:
       client:
         registration:
-          avash:
+          nexid:
             client-id: crm
             client-secret: ${IDENTITY_CLIENT_SECRET}
             authorization-grant-type: authorization_code
             redirect-uri: "{baseUrl}/login/oauth2/code/{registrationId}"
             scope: openid
         provider:
-          avash:
+          nexid:
             authorization-uri: <authorization_endpoint>
             token-uri: <token_endpoint>
             jwk-set-uri: https://identity.example.com/api/identity/oidc/jwks

@@ -50,7 +50,7 @@ public static class SmsLoginModes
 /// <param name="CodeLifetimeSeconds">How long a code stays valid (60-600).</param>
 /// <param name="ResendSeconds">Wait before another code may be requested (30-300).</param>
 /// <param name="MaxAttempts">Wrong codes allowed before a new code is needed (1-10).</param>
-/// <param name="FlowsReady">False when Keycloak lacks the Avash extension, so the mode cannot take effect yet.</param>
+/// <param name="FlowsReady">False when Keycloak lacks the Nexid extension, so the mode cannot take effect yet.</param>
 public sealed record SmsLoginSettingsDto(
     string Mode,
     int CodeLength = 6,

@@ -2,7 +2,13 @@
     <Folder Name="/docs/">
         <File Path="docs/api.md"/>
         <File Path="docs/architecture.md"/>
+        <File Path="docs/domain-overview.md"/>
+        <File Path="docs/plan-authorization-refactor.md"/>
         <File Path="docs/running.md"/>
+    </Folder>
+    <Folder Name="/deploy/">
+        <File Path="deploy/db/postgres/001_authorization_schema.sql"/>
+        <File Path="deploy/db/postgres/002_seed_authorization.sql"/>
     </Folder>
     <Folder Name="/scripts/">
         <File Path="scripts/build-keycloak-extensions.sh"/>
@@ -27,14 +33,14 @@
         <Project Path="src/Infrastructure/Identity.Infrastructure.Sms/Identity.Infrastructure.Sms.csproj"/>
     </Folder>
     <Folder Name="/src/Packages/">
-        <Project Path="src/Packages/Avash.Identity.Abstractions/Avash.Identity.Abstractions.csproj"/>
-        <Project Path="src/Packages/Avash.Identity.Authentication/Avash.Identity.Authentication.csproj"/>
-        <Project Path="src/Packages/Avash.Identity.Authentication.AspNetCore/Avash.Identity.Authentication.AspNetCore.csproj"/>
-        <Project Path="src/Packages/Avash.Identity.Authorization/Avash.Identity.Authorization.csproj"/>
-        <Project Path="src/Packages/Avash.Identity.Authorization.AspNetCore/Avash.Identity.Authorization.AspNetCore.csproj"/>
-        <Project Path="src/Packages/Avash.Identity.Grpc/Avash.Identity.Grpc.csproj"/>
-        <Project Path="src/Packages/Avash.Identity.PermissionDiscovery/Avash.Identity.PermissionDiscovery.csproj"/>
-        <Project Path="src/Packages/Avash.Identity.PermissionRegistration/Avash.Identity.PermissionRegistration.csproj"/>
+        <Project Path="src/Packages/Nexid.Identity.Abstractions/Nexid.Identity.Abstractions.csproj"/>
+        <Project Path="src/Packages/Nexid.Identity.Authentication/Nexid.Identity.Authentication.csproj"/>
+        <Project Path="src/Packages/Nexid.Identity.Authentication.AspNetCore/Nexid.Identity.Authentication.AspNetCore.csproj"/>
+        <Project Path="src/Packages/Nexid.Identity.Authorization/Nexid.Identity.Authorization.csproj"/>
+        <Project Path="src/Packages/Nexid.Identity.Authorization.AspNetCore/Nexid.Identity.Authorization.AspNetCore.csproj"/>
+        <Project Path="src/Packages/Nexid.Identity.Grpc/Nexid.Identity.Grpc.csproj"/>
+        <Project Path="src/Packages/Nexid.Identity.PermissionDiscovery/Nexid.Identity.PermissionDiscovery.csproj"/>
+        <Project Path="src/Packages/Nexid.Identity.PermissionRegistration/Nexid.Identity.PermissionRegistration.csproj"/>
     </Folder>
     <Folder Name="/tools/">
         <Project Path="tools/Identity.TenantProvisioning/Identity.TenantProvisioning.csproj"/>

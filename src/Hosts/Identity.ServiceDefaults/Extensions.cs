@@ -20,7 +20,7 @@ public static class Extensions
     private const string HealthEndpointPath = "/health";
 
     /// <summary>Request option that keeps an outgoing HTTP call out of traces (its URL carries a secret).</summary>
-    public static readonly HttpRequestOptionsKey<bool> SuppressTelemetry = new("Avash.SuppressTelemetry");
+    public static readonly HttpRequestOptionsKey<bool> SuppressTelemetry = new("Nexid.SuppressTelemetry");
     private const string AlivenessEndpointPath = "/alive";
 
     public static TBuilder AddServiceDefaults<TBuilder>(this TBuilder builder) where TBuilder : IHostApplicationBuilder

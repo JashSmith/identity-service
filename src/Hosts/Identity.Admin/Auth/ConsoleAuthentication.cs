@@ -1,5 +1,4 @@
 using System.Collections.Concurrent;
-using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
 using Microsoft.AspNetCore.Antiforgery;
 using Microsoft.AspNetCore.Authentication;
@@ -47,10 +46,6 @@ public static class ConsoleClaims
 {
     public const string SessionId = "console_sid";
     public const string Tenant = "tenant";
-    public const string Permission = "permission";
-
-    public static bool Has(this ClaimsPrincipal user, string permission) =>
-        user.FindAll(Permission).Any(c => string.Equals(c.Value, permission, StringComparison.Ordinal));
 }
 
 public static class ConsoleAuthentication
@@ -72,7 +67,7 @@ public static class ConsoleAuthentication
         services.AddOptions<CookieAuthenticationOptions>(CookieScheme)
             .Configure<Microsoft.Extensions.Caching.Distributed.IDistributedCache, Microsoft.AspNetCore.DataProtection.IDataProtectionProvider>(
                 (cookie, cache, dataProtection) => cookie.SessionStore =
-                    new Avash.Identity.Authentication.AspNetCore.DistributedCacheTicketStore(cache, dataProtection, TimeSpan.FromHours(8)));
+                    new Nexid.Identity.Authentication.AspNetCore.DistributedCacheTicketStore(cache, dataProtection, TimeSpan.FromHours(8)));
 
         var auth = services.AddAuthentication(o =>
             {
@@ -81,7 +76,7 @@ public static class ConsoleAuthentication
             })
             .AddCookie(CookieScheme, o =>
             {
-                o.Cookie.Name = "avash-admin";
+                o.Cookie.Name = "nexid-admin";
                 o.Cookie.HttpOnly = true;
                 o.Cookie.SameSite = SameSiteMode.Lax;
                 o.LoginPath = "/login";
@@ -150,7 +145,8 @@ public static class ConsoleAuthentication
         return services;
     }
 
-    /// <summary>Keeps the tokens server-side and adds the tenant and permission claims the UI needs.</summary>
+    /// <summary>Keeps the tokens server-side and adds the tenant claim the UI needs. Permissions are read
+    /// from the gateway's access context (see <c>ConsoleAccess</c>), not from the token.</summary>
     private static Task StartSession(TokenValidatedContext ctx, string tenantId)
     {
         var response = ctx.TokenEndpointResponse;
@@ -173,16 +169,7 @@ public static class ConsoleAuthentication
 
         identity.AddClaim(new Claim(ConsoleClaims.SessionId, sessionId));
         identity.AddClaim(new Claim(ConsoleClaims.Tenant, tenantId));
-        foreach (var permission in PermissionsOf(response.AccessToken))
-            identity.AddClaim(new Claim(ConsoleClaims.Permission, permission));
         return Task.CompletedTask;
-    }
-
-    /// <summary>Permissions from the access token (validated by Keycloak's token endpoint over the back channel).</summary>
-    public static IEnumerable<string> PermissionsOf(string accessToken)
-    {
-        var token = new JwtSecurityTokenHandler().ReadJwtToken(accessToken);
-        return token.Claims.Where(c => c.Type is "permissions" or "permission").Select(c => c.Value).Distinct(StringComparer.Ordinal);
     }
 
     /// <summary>Sign-in per tenant and sign-out (form POST with an antiforgery token).</summary>

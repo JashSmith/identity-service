@@ -103,7 +103,7 @@
                         <RadzenColumn Size="12" SizeMD="6"><RadzenFormField Text="قالب صفحه ورود سازمان" Style="width: 100%;"><RadzenTextBox @bind-Value="login.LoginTheme" Style="direction: ltr;" /></RadzenFormField></RadzenColumn>
                         <RadzenColumn Size="12" SizeMD="6"><RadzenFormField Text="زبان پیش‌فرض" Style="width: 100%;"><RadzenTextBox @bind-Value="login.DefaultLocale" Style="direction: ltr;" /></RadzenFormField></RadzenColumn>
                     </RadzenRow>
-                    <RadzenText TextStyle="TextStyle.Caption">قالب «avash» صفحه ورود فارسی و راست‌به‌چپ است؛ هر اپلیکیشن می‌تواند قالب خود را داشته باشد.</RadzenText>
+                    <RadzenText TextStyle="TextStyle.Caption">قالب «nexid» صفحه ورود فارسی و راست‌به‌چپ است؛ هر اپلیکیشن می‌تواند قالب خود را داشته باشد.</RadzenText>
                 </RadzenStack>
                 <SaveButton Visible="@canManage" Click="@(() => SaveAsync("login", ToLogin()))" />
             }

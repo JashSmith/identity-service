@@ -1,0 +1,32 @@
+{
+  "version": 2,
+  "dgSpecHash": "hd0pgNyxT2Y=",
+  "success": true,
+  "projectFilePath": "/home/devops/projects/Identity service/src/Packages/Nexid.Identity.Authentication.AspNetCore/Nexid.Identity.Authentication.AspNetCore.csproj",
+  "expectedPackageFiles": [
+    "/home/devops/.nuget/packages/microsoft.aspnetcore.authentication.jwtbearer/10.0.11/microsoft.aspnetcore.authentication.jwtbearer.10.0.11.nupkg.sha512",
+    "/home/devops/.nuget/packages/microsoft.aspnetcore.authentication.openidconnect/10.0.11/microsoft.aspnetcore.authentication.openidconnect.10.0.11.nupkg.sha512",
+    "/home/devops/.nuget/packages/microsoft.bcl.cryptography/10.0.2/microsoft.bcl.cryptography.10.0.2.nupkg.sha512",
+    "/home/devops/.nuget/packages/microsoft.identitymodel.abstractions/8.19.2/microsoft.identitymodel.abstractions.8.19.2.nupkg.sha512",
+    "/home/devops/.nuget/packages/microsoft.identitymodel.jsonwebtokens/8.19.2/microsoft.identitymodel.jsonwebtokens.8.19.2.nupkg.sha512",
+    "/home/devops/.nuget/packages/microsoft.identitymodel.logging/8.19.2/microsoft.identitymodel.logging.8.19.2.nupkg.sha512",
+    "/home/devops/.nuget/packages/microsoft.identitymodel.protocols/8.19.2/microsoft.identitymodel.protocols.8.19.2.nupkg.sha512",
+    "/home/devops/.nuget/packages/microsoft.identitymodel.protocols.openidconnect/8.19.2/microsoft.identitymodel.protocols.openidconnect.8.19.2.nupkg.sha512",
+    "/home/devops/.nuget/packages/microsoft.identitymodel.tokens/8.19.2/microsoft.identitymodel.tokens.8.19.2.nupkg.sha512",
+    "/home/devops/.nuget/packages/system.identitymodel.tokens.jwt/8.19.2/system.identitymodel.tokens.jwt.8.19.2.nupkg.sha512"
+  ],
+  "logs": [
+    {
+      "code": "NU1903",
+      "level": "Warning",
+      "message": "Package 'Microsoft.Bcl.Cryptography' 10.0.2 has a known high severity vulnerability, https://github.com/advisories/GHSA-jhxf-6qff-p2jg",
+      "projectPath": "/home/devops/projects/Identity service/src/Packages/Nexid.Identity.Authentication.AspNetCore/Nexid.Identity.Authentication.AspNetCore.csproj",
+      "warningLevel": 1,
+      "filePath": "/home/devops/projects/Identity service/src/Packages/Nexid.Identity.Authentication.AspNetCore/Nexid.Identity.Authentication.AspNetCore.csproj",
+      "libraryId": "Microsoft.Bcl.Cryptography",
+      "targetGraphs": [
+        "net10.0"
+      ]
+    }
+  ]
+}

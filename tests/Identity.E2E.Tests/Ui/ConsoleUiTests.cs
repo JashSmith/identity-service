@@ -67,7 +67,7 @@ public sealed class ConsoleUiTests(IdentityStack stack, BrowserSession browser)
 
         // Our own cookies stay small: they must not grow with every sign-in. The console cookie is a short key.
         Assert.True(ui.LargestKeycloakCookieHeader < 5000, $"Cookie header to Keycloak reached {ui.LargestKeycloakCookieHeader} bytes");
-        var consoleCookie = (await ui.Context.CookiesAsync([BrowserSession.Console])).FirstOrDefault(c => c.Name == "avash-admin");
+        var consoleCookie = (await ui.Context.CookiesAsync([BrowserSession.Console])).FirstOrDefault(c => c.Name == "nexid-admin");
         Assert.True(consoleCookie is null || consoleCookie.Value.Length < 1200, $"console cookie is {consoleCookie?.Value.Length} bytes");
         await ui.AssertNoProblemsAsync("repeated-sign-in");
     }
@@ -134,8 +134,8 @@ public sealed class ConsoleUiTests(IdentityStack stack, BrowserSession browser)
         await using var visitor = await browser.NewContextAsync();
         var real = visitor.Page;
         await real.GotoAsync(testLink);
-        await Assertions.Expect(real.Locator(".avash-brand__title")).ToHaveTextAsync($"سامانه {Run}");
-        Assert.Contains("--avash-brand: #26428B", await real.ContentAsync());
+        await Assertions.Expect(real.Locator(".nexid-brand__title")).ToHaveTextAsync($"سامانه {Run}");
+        Assert.Contains("--nexid-brand: #26428B", await real.ContentAsync());
         await ui.AssertNoProblemsAsync("login-page");
         await visitor.AssertNoProblemsAsync("login-page-visitor");
     }

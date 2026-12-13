@@ -11,7 +11,7 @@ public interface IApplicationCatalog
     Task<Result<IReadOnlyCollection<ApplicationDto>>> ListAsync(CancellationToken ct);
     Task<Result<ApplicationDto>> GetAsync(string clientId, CancellationToken ct);
 
-    /// <summary>Creates the client, its permission claim mapper, and returns its secret once.</summary>
+    /// <summary>Creates the client and returns its secret once.</summary>
     Task<Result<ApplicationSecretResponse>> CreateAsync(CreateApplicationRequest request, CancellationToken ct);
 
     Task<Result<ApplicationDto>> UpdateAsync(string clientId, UpdateApplicationRequest request, CancellationToken ct);
@@ -21,8 +21,11 @@ public interface IApplicationCatalog
 
     Task<Result<ApplicationSecretResponse>> RotateSecretAsync(string clientId, CancellationToken ct);
 
-    /// <summary>Ensures the shared permissions client scope with one prefixed mapper per application.</summary>
-    Task<Result> EnsurePermissionClaimsAsync(CancellationToken ct);
+    /// <summary>
+    /// Ensures the shared client scope that makes application tokens acceptable to the gateway (the audience
+    /// mapper) and removes the obsolete per-application permission mappers: permissions no longer travel in tokens.
+    /// </summary>
+    Task<Result> EnsureAccessScopeAsync(CancellationToken ct);
 }
 
 /// <summary>

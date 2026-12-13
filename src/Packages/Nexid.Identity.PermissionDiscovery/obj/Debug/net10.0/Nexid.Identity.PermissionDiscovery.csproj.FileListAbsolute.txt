@@ -1,0 +1,16 @@
+/home/devops/projects/Identity service/src/Packages/Nexid.Identity.PermissionDiscovery/obj/Debug/net10.0/Nexid.Identity.PermissionDiscovery.GeneratedMSBuildEditorConfig.editorconfig
+/home/devops/projects/Identity service/src/Packages/Nexid.Identity.PermissionDiscovery/obj/Debug/net10.0/Nexid.Identity.PermissionDiscovery.AssemblyInfoInputs.cache
+/home/devops/projects/Identity service/src/Packages/Nexid.Identity.PermissionDiscovery/obj/Debug/net10.0/Nexid.Identity.PermissionDiscovery.AssemblyInfo.cs
+/home/devops/projects/Identity service/src/Packages/Nexid.Identity.PermissionDiscovery/obj/Debug/net10.0/Nexid.Identity.PermissionDiscovery.csproj.CoreCompileInputs.cache
+/home/devops/projects/Identity service/src/Packages/Nexid.Identity.PermissionDiscovery/obj/Debug/net10.0/Nexid.Identity.PermissionDiscovery.sourcelink.json
+/home/devops/projects/Identity service/src/Packages/Nexid.Identity.PermissionDiscovery/bin/Debug/net10.0/Nexid.Identity.PermissionDiscovery.deps.json
+/home/devops/projects/Identity service/src/Packages/Nexid.Identity.PermissionDiscovery/bin/Debug/net10.0/Nexid.Identity.PermissionDiscovery.dll
+/home/devops/projects/Identity service/src/Packages/Nexid.Identity.PermissionDiscovery/bin/Debug/net10.0/Nexid.Identity.PermissionDiscovery.pdb
+/home/devops/projects/Identity service/src/Packages/Nexid.Identity.PermissionDiscovery/bin/Debug/net10.0/Nexid.Identity.Abstractions.dll
+/home/devops/projects/Identity service/src/Packages/Nexid.Identity.PermissionDiscovery/bin/Debug/net10.0/Nexid.Identity.Abstractions.pdb
+/home/devops/projects/Identity service/src/Packages/Nexid.Identity.PermissionDiscovery/obj/Debug/net10.0/Nexid.Identity.PermissionDiscovery.csproj.AssemblyReference.cache
+/home/devops/projects/Identity service/src/Packages/Nexid.Identity.PermissionDiscovery/obj/Debug/net10.0/Nexid.Id.D38DC993.Up2Date
+/home/devops/projects/Identity service/src/Packages/Nexid.Identity.PermissionDiscovery/obj/Debug/net10.0/Nexid.Identity.PermissionDiscovery.dll
+/home/devops/projects/Identity service/src/Packages/Nexid.Identity.PermissionDiscovery/obj/Debug/net10.0/refint/Nexid.Identity.PermissionDiscovery.dll
+/home/devops/projects/Identity service/src/Packages/Nexid.Identity.PermissionDiscovery/obj/Debug/net10.0/Nexid.Identity.PermissionDiscovery.pdb
+/home/devops/projects/Identity service/src/Packages/Nexid.Identity.PermissionDiscovery/obj/Debug/net10.0/ref/Nexid.Identity.PermissionDiscovery.dll

@@ -9,7 +9,7 @@
     <ItemGroup>
         <ProjectReference Include="../../Core/Identity.Application/Identity.Application.csproj"/>
         <ProjectReference Include="../../Core/Identity.Domain/Identity.Domain.csproj"/>
-        <ProjectReference Include="../../Packages/Avash.Identity.Abstractions/Avash.Identity.Abstractions.csproj"/>
+        <ProjectReference Include="../../Packages/Nexid.Identity.Abstractions/Nexid.Identity.Abstractions.csproj"/>
         <ProjectReference Include="../../Core/Identity.Contracts/Identity.Contracts.csproj"/>
         <PackageReference Include="Polly.Core"/>
         <PackageReference Include="Polly.Extensions"/>

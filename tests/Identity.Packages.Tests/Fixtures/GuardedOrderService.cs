@@ -1,4 +1,4 @@
-using Avash.Identity.Abstractions;
+using Nexid.Identity.Abstractions;
 
 namespace Identity.Packages.Tests.Fixtures;
 

@@ -53,7 +53,7 @@ public static class AuthEndpoints
         var isClientCredentials =
             form.TryGetValue("grant_type", out var gt) &&
             gt.Equals("client_credentials", StringComparison.OrdinalIgnoreCase);
-        // SMS sign-in (passwordless): phone_number, then phone_number + sms_code; Keycloak's Avash authenticator
+        // SMS sign-in (passwordless): phone_number, then phone_number + sms_code; Keycloak's Nexid authenticator
         // answers the first call with 401 error=sms_code_sent. A second factor adds sms_code to username/password.
         var isSmsSignIn = form.TryGetValue("phone_number", out var phone) && !string.IsNullOrWhiteSpace(phone);
         if (isSmsSignIn) form["grant_type"] = "password";

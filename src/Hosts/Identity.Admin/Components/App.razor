@@ -9,7 +9,7 @@
     <ResourcePreloader />
     <link rel="preload" href="@Assets["fonts/Vazirmatn-Variable.woff2"]" as="font" type="font/woff2" crossorigin />
     <RadzenTheme Theme="material" @rendermode="InteractiveServer" />
-    @* Order: Radzen's dark component variables, then the Avash tokens that recolour both modes, then the layout. *@
+    @* Order: Radzen's dark component variables, then the Nexid tokens that recolour both modes, then the layout. *@
     <link rel="stylesheet" href="@Assets["css/radzen-dark.css"]" />
     <link rel="stylesheet" href="@Assets["css/theme.css"]" />
     <link rel="stylesheet" href="@Assets["app.css"]" />
@@ -43,5 +43,5 @@
 
     // Rendered on the server from the cookie set by js/theme.js, so the first paint already has the right colours.
     private string ThemeMode =>
-        HttpContext.Request.Cookies.TryGetValue("avash-theme", out var mode) && ThemeModes.Contains(mode) ? mode : "system";
+        HttpContext.Request.Cookies.TryGetValue("nexid-theme", out var mode) && ThemeModes.Contains(mode) ? mode : "system";
 }

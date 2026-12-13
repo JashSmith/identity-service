@@ -13,10 +13,10 @@ using Microsoft.Extensions.Options;
 
 namespace Identity.Gateway;
 
-/// <summary>Secret shared with Keycloak's Avash SMS authenticators (<c>Identity:SmsLogin:HookSecret</c>).</summary>
+/// <summary>Secret shared with Keycloak's Nexid SMS authenticators (<c>Identity:SmsLogin:HookSecret</c>).</summary>
 public sealed class SmsLoginHookOptions
 {
-    /// <summary>At least 32 characters; Keycloak gets the same value as <c>AVASH_SMS_HOOK_SECRET</c>.</summary>
+    /// <summary>At least 32 characters; Keycloak gets the same value as <c>NEXID_SMS_HOOK_SECRET</c>.</summary>
     public string HookSecret { get; set; } = "";
 }
 
@@ -30,8 +30,8 @@ public sealed record SmsLoginHookRequest(string Realm, string? ClientId, string 
 /// </summary>
 public static class SmsLoginEndpoints
 {
-    public const string TimestampHeader = "X-Avash-Timestamp";
-    public const string SignatureHeader = "X-Avash-Signature";
+    public const string TimestampHeader = "X-Nexid-Timestamp";
+    public const string SignatureHeader = "X-Nexid-Signature";
     public static readonly TimeSpan MaxClockSkew = TimeSpan.FromMinutes(5);
 
     /// <summary>At most this many codes per number in <see cref="NumberWindow"/>, whatever Keycloak asks for.</summary>

@@ -1,0 +1,7 @@
+<Project Sdk="Microsoft.NET.Sdk">
+    <PropertyGroup>
+        <RootNamespace>Nexid.Identity.Abstractions</RootNamespace>
+        <AssemblyName>Nexid.Identity.Abstractions</AssemblyName>
+        <PackageId>Nexid.Identity.Abstractions</PackageId>
+    </PropertyGroup>
+</Project>

@@ -42,7 +42,7 @@
 
 **عامل دوم:** پس از نام کاربری و رمز عبور، صفحه «تأیید با کد پیامکی» باز می‌شود.
 
-صفحه‌ها در فایل افزونه قرار دارند، پس با قالب `avash`، صفحه‌های ورود اختصاصی هر اپلیکیشن و قالب‌های دیگر نصب‌شده هم کار می‌کنند.
+صفحه‌ها در فایل افزونه قرار دارند، پس با قالب `nexid`، صفحه‌های ورود اختصاصی هر اپلیکیشن و قالب‌های دیگر نصب‌شده هم کار می‌کنند.
 
 ## ورود از طریق API
 
@@ -52,12 +52,12 @@
 
 ```bash
 # ۱. ارسال کد
-curl -X POST http://localhost:5080/api/identity/auth/login -H "X-Tenant-Id: avash" \
+curl -X POST http://localhost:5080/api/identity/auth/login -H "X-Tenant-Id: nexid" \
   -d "client_id=crm&client_secret=...&phone_number=09121234567"
 # HTTP 401  {"error":"sms_code_sent","expires_in":120,"resend_in":60,...}
 
 # ۲. ورود با کد
-curl -X POST http://localhost:5080/api/identity/auth/login -H "X-Tenant-Id: avash" \
+curl -X POST http://localhost:5080/api/identity/auth/login -H "X-Tenant-Id: nexid" \
   -d "client_id=crm&client_secret=...&phone_number=09121234567&sms_code=482913"
 # HTTP 200  {"access_token":"...","refresh_token":"...",...}
 ```
@@ -105,8 +105,8 @@ curl -X POST http://localhost:5080/api/identity/auth/login -H "X-Tenant-Id: avas
 
 | جریان | ساختار |
 |---|---|
-| ‏`avash-browser` (صفحه ورود) | زیرجریان `avash-browser forms`: رمز عبور، OTP، برنامه زمانی و `avash-sms-otp` (عامل دوم). زیرجریان جایگزین `avash-browser sms`: ‏`avash-sms-login` و برنامه زمانی. |
-| ‏`avash-direct-grant` (API) | ‏`avash-sms-login-direct` و زیرجریان رمز عبور (نام کاربری، رمز، OTP شرطی، `avash-sms-otp-direct`). فقط وقتی ورود با پیامک روشن است به Realm وصل می‌شود؛ با خاموش شدن، جریان `direct grant` خود Keycloak برمی‌گردد. |
+| ‏`nexid-browser` (صفحه ورود) | زیرجریان `nexid-browser forms`: رمز عبور، OTP، برنامه زمانی و `nexid-sms-otp` (عامل دوم). زیرجریان جایگزین `nexid-browser sms`: ‏`nexid-sms-login` و برنامه زمانی. |
+| ‏`nexid-direct-grant` (API) | ‏`nexid-sms-login-direct` و زیرجریان رمز عبور (نام کاربری، رمز، OTP شرطی، `nexid-sms-otp-direct`). فقط وقتی ورود با پیامک روشن است به Realm وصل می‌شود؛ با خاموش شدن، جریان `direct grant` خود Keycloak برمی‌گردد. |
 
 اگر مدیران Realm جریان دیگری انتخاب کرده باشند، درگاه به آن دست نمی‌زند و در لاگ می‌نویسد.
 
@@ -115,17 +115,17 @@ curl -X POST http://localhost:5080/api/identity/auth/login -H "X-Tenant-Id: avas
 - شماره ناشناس همان پاسخ شماره ثبت‌شده را می‌گیرد و صفحه ورود پس از کد نادرست نام کاربری را نشان نمی‌دهد؛ کسی از روی شماره نمی‌فهمد حساب مال کیست.
 - کد هرگز در لاگ درگاه یا Keycloak ثبت نمی‌شود و شماره‌ها در لاگ پوشانده می‌شوند (`0912***4567`).
 - هر کد یک بار مصرف است و با تمام شدن اعتبار یا تلاش‌ها باطل می‌شود.
-- راز مشترک (`AVASH_SMS_HOOK_SECRET`) حداقل ۳۲ نویسه است؛ در محیط توسعه Aspire آن را می‌سازد و در User Secrets نگه می‌دارد.
+- راز مشترک (`NEXID_SMS_HOOK_SECRET`) حداقل ۳۲ نویسه است؛ در محیط توسعه Aspire آن را می‌سازد و در User Secrets نگه می‌دارد.
 
 ## پیکربندی محیط عملیاتی
 
 | کجا | متغیر | مقدار |
 |---|---|---|
-| ‏Keycloak | ‏`AVASH_GATEWAY_URL` | نشانی درگاه که Keycloak به آن دسترسی دارد، مثلاً `http://identity-gateway:8080` |
-| ‏Keycloak | ‏`AVASH_SMS_HOOK_SECRET` | راز مشترک، حداقل ۳۲ نویسه |
+| ‏Keycloak | ‏`NEXID_GATEWAY_URL` | نشانی درگاه که Keycloak به آن دسترسی دارد، مثلاً `http://identity-gateway:8080` |
+| ‏Keycloak | ‏`NEXID_SMS_HOOK_SECRET` | راز مشترک، حداقل ۳۲ نویسه |
 | درگاه | ‏`Identity__SmsLogin__HookSecret` | همان راز |
 
-فایل `avash-keycloak-extensions.jar` را در پوشه `providers` در Keycloak قرار دهید. مسیر `/api/identity/internal/sms-login/send` را می‌توانید در Reverse Proxy فقط برای شبکه داخلی (Keycloak) باز بگذارید.
+فایل `nexid-keycloak-extensions.jar` را در پوشه `providers` در Keycloak قرار دهید. مسیر `/api/identity/internal/sms-login/send` را می‌توانید در Reverse Proxy فقط برای شبکه داخلی (Keycloak) باز بگذارید.
 
 ## عیب‌یابی
 

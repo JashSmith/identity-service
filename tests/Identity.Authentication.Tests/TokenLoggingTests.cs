@@ -1,4 +1,4 @@
-using Avash.Identity.Authentication.AspNetCore;
+using Nexid.Identity.Authentication.AspNetCore;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Http;
@@ -16,9 +16,9 @@ public class TokenLoggingTests
         const string token = "eyJ.secret-token-value.sig";
         var services = new ServiceCollection();
         services.AddLogging();
-        services.AddAvashAuthentication(o =>
+        services.AddNexidAuthentication(o =>
         {
-            o.Authority = "https://kc.test/realms/avash";
+            o.Authority = "https://kc.test/realms/nexid";
             o.Audience = "identity-gateway";
         });
         await using var provider = services.BuildServiceProvider();

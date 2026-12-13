@@ -10,14 +10,14 @@ using Microsoft.Extensions.Options;
 namespace Identity.Infrastructure.Keycloak;
 
 /// <summary>
-/// Puts the Avash SMS authenticators (keycloak/extensions) into the tenant realm's sign-in flows and switches them by
+/// Puts the Nexid SMS authenticators (keycloak/extensions) into the tenant realm's sign-in flows and switches them by
 /// SMS sign-in mode. The steps are added once and only their requirement changes afterwards:
 /// <list type="bullet">
-/// <item>Login page (<c>avash-browser</c>, created by <see cref="KeycloakScheduleAuthenticatorSetup"/>): an SMS code
+/// <item>Login page (<c>nexid-browser</c>, created by <see cref="KeycloakScheduleAuthenticatorSetup"/>): an SMS code
 /// after the password and schedule in the forms sub-flow (second factor), and a top-level alternative sub-flow
-/// "<c>avash-browser sms</c>" with the passwordless SMS step and the schedule check, offered through Keycloak's
+/// "<c>nexid-browser sms</c>" with the passwordless SMS step and the schedule check, offered through Keycloak's
 /// "try another way".</item>
-/// <item>Token endpoint (gateway login API): <c>avash-direct-grant</c>, built from scratch because Keycloak's
+/// <item>Token endpoint (gateway login API): <c>nexid-direct-grant</c>, built from scratch because Keycloak's
 /// "direct grant" flow cannot hold alternatives: a passwordless SMS alternative (phone_number) and the password
 /// branch (username, password, conditional OTP, optional SMS second factor). The realm uses it only while SMS sign-in
 /// is on; with SMS sign-in off the realm goes back to Keycloak's own "direct grant" flow.</item>
@@ -31,16 +31,16 @@ public sealed class KeycloakSmsLoginFlowSetup(
     AccessScheduleOptions schedules,
     ILogger<KeycloakSmsLoginFlowSetup>? logger = null) : ISmsLoginFlows
 {
-    public const string LoginProvider = "avash-sms-login";
-    public const string OtpProvider = "avash-sms-otp";
-    public const string DirectLoginProvider = "avash-sms-login-direct";
-    public const string DirectOtpProvider = "avash-sms-otp-direct";
+    public const string LoginProvider = "nexid-sms-login";
+    public const string OtpProvider = "nexid-sms-otp";
+    public const string DirectLoginProvider = "nexid-sms-login-direct";
+    public const string DirectOtpProvider = "nexid-sms-otp-direct";
     private static readonly string[] Providers = [LoginProvider, OtpProvider, DirectLoginProvider, DirectOtpProvider];
 
     public const string BrowserFlow = KeycloakScheduleAuthenticatorSetup.FlowAlias;
     public const string BrowserForms = BrowserFlow + " forms";
     public const string BrowserSms = BrowserFlow + " sms";
-    public const string DirectFlow = "avash-direct-grant";
+    public const string DirectFlow = "nexid-direct-grant";
     public const string DirectPassword = DirectFlow + " password";
     public const string DirectConditionalOtp = DirectFlow + " otp";
     private const string BuiltInDirectFlow = "direct grant";
@@ -64,7 +64,7 @@ public sealed class KeycloakSmsLoginFlowSetup(
         {
             if (mode == SmsLoginModes.Off) return Result.Success();
             return Error.Unavailable("sms_login.extension_missing",
-                "Keycloak does not have the Avash SMS authenticators; build keycloak/extensions and restart Keycloak.");
+                "Keycloak does not have the Nexid SMS authenticators; build keycloak/extensions and restart Keycloak.");
         }
         var withSchedule = installed.Value.Contains(ScheduleProvider);
 
@@ -125,7 +125,7 @@ public sealed class KeycloakSmsLoginFlowSetup(
             }
             if (FindFlow(list, BrowserSms, level: 0) is null)
             {
-                var created = await AddSubflowAsync(BrowserFlow, BrowserSms, "Avash: passwordless sign-in with an SMS code", ct);
+                var created = await AddSubflowAsync(BrowserFlow, BrowserSms, "Nexid: passwordless sign-in with an SMS code", ct);
                 if (!created.IsSuccess) return created;
                 var login = await AddExecutionAsync(BrowserSms, LoginProvider, ct);
                 if (!login.IsSuccess) return login;
@@ -165,7 +165,7 @@ public sealed class KeycloakSmsLoginFlowSetup(
         if (KeycloakAdminApi.GetString(execution, "authenticationConfig") is not null) return Result.Success();
         var id = KeycloakAdminApi.GetString(execution, "id")!;
         return await _api.SendWithoutResultAsync(HttpMethod.Post, $"authentication/executions/{Uri.EscapeDataString(id)}/config",
-            new { alias = "avash-access-schedule-sms", config = new Dictionary<string, string> { ["timeZone"] = schedules.TimeZone } },
+            new { alias = "nexid-access-schedule-sms", config = new Dictionary<string, string> { ["timeZone"] = schedules.TimeZone } },
             Resource, ct, includeKeycloakMessage: true);
     }
 
@@ -205,7 +205,7 @@ public sealed class KeycloakSmsLoginFlowSetup(
         var created = await _api.SendWithoutResultAsync(HttpMethod.Post, "authentication/flows", new
         {
             alias = DirectFlow,
-            description = "Avash: token endpoint sign-in with a password or an SMS code (managed by the Identity Gateway)",
+            description = "Nexid: token endpoint sign-in with a password or an SMS code (managed by the Identity Gateway)",
             providerId = "basic-flow",
             topLevel = true,
             builtIn = false,

@@ -6,7 +6,7 @@ namespace Identity.E2E.Tests;
 
 /// <summary>
 /// Real single sign-on through Keycloak's login page with two independent web applications that use the
-/// Avash.Identity web SSO package: sign in once, enter the second application without a password, sign out
+/// Nexid.Identity web SSO package: sign in once, enter the second application without a password, sign out
 /// everywhere at once.
 /// </summary>
 [Collection(StackCollection.Name)]

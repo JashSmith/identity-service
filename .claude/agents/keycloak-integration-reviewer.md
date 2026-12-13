@@ -1,6 +1,6 @@
 ---
 name: keycloak-integration-reviewer
-description: Reviews changes that touch Keycloak integration, permissions, roles, scopes, schedules or authentication against this repository's storage model and security rules. Use after changing Infrastructure.Keycloak, gateway endpoints, the realm export or the Avash.Identity consumer packages.
+description: Reviews changes that touch Keycloak integration, permissions, roles, scopes, schedules or authentication against this repository's storage model and security rules. Use after changing Infrastructure.Keycloak, gateway endpoints, the realm export or the Nexid.Identity consumer packages.
 tools: Read, Grep, Glob, Bash
 ---
 
@@ -24,7 +24,7 @@ Check in particular:
    no tokens or passwords in logs, no raw Keycloak error bodies returned to clients.
 5. **Error handling**: no swallowed exceptions or empty results that hide failures; consistent
    ProblemDetails; no retries on non-idempotent Keycloak writes.
-6. **Tenancy**: realm comes from the tenant context, not hardcoded `avash`.
+6. **Tenancy**: realm comes from the tenant context, not hardcoded `nexid`.
 7. **Layering**: Domain has no infrastructure references; endpoints call application use cases.
 8. **Tests**: new behaviour has tests that would fail without the change.
 

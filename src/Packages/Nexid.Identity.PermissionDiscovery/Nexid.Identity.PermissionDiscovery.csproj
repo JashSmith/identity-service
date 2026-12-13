@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+    <PropertyGroup>
+        <RootNamespace>Nexid.Identity.PermissionDiscovery</RootNamespace>
+        <AssemblyName>Nexid.Identity.PermissionDiscovery</AssemblyName>
+        <PackageId>Nexid.Identity.PermissionDiscovery</PackageId>
+    </PropertyGroup>
+    <ItemGroup>
+        <ProjectReference Include="../Nexid.Identity.Abstractions/Nexid.Identity.Abstractions.csproj"/>
+    </ItemGroup>
+</Project>

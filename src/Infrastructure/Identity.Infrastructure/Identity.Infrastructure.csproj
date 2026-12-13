@@ -6,9 +6,19 @@
     <ItemGroup>
         <ProjectReference Include="../../Core/Identity.Application/Identity.Application.csproj"/>
         <ProjectReference Include="../../Core/Identity.Contracts/Identity.Contracts.csproj"/>
+        <ProjectReference Include="../../Core/Identity.Domain/Identity.Domain.csproj"/>
     </ItemGroup>
     <ItemGroup>
+        <!-- The schema is applied at startup from exactly the files in deploy/db/postgres (idempotent). -->
+        <EmbeddedResource Include="../../../deploy/db/postgres/*.sql">
+            <LogicalName>%(Filename)%(Extension)</LogicalName>
+        </EmbeddedResource>
+    </ItemGroup>
+    <ItemGroup>
+        <PackageReference Include="Microsoft.Extensions.Caching.Memory"/>
         <PackageReference Include="Microsoft.Extensions.Configuration.Abstractions"/>
         <PackageReference Include="Microsoft.Extensions.Logging.Abstractions"/>
+        <PackageReference Include="Microsoft.EntityFrameworkCore"/>
+        <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL"/>
     </ItemGroup>
 </Project>

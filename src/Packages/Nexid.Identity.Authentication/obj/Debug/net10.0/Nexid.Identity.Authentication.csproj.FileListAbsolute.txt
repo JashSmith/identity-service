@@ -1,0 +1,13 @@
+/home/devops/projects/Identity service/src/Packages/Nexid.Identity.Authentication/bin/Debug/net10.0/Nexid.Identity.Authentication.deps.json
+/home/devops/projects/Identity service/src/Packages/Nexid.Identity.Authentication/bin/Debug/net10.0/Nexid.Identity.Authentication.dll
+/home/devops/projects/Identity service/src/Packages/Nexid.Identity.Authentication/bin/Debug/net10.0/Nexid.Identity.Authentication.pdb
+/home/devops/projects/Identity service/src/Packages/Nexid.Identity.Authentication/obj/Debug/net10.0/Nexid.Identity.Authentication.csproj.AssemblyReference.cache
+/home/devops/projects/Identity service/src/Packages/Nexid.Identity.Authentication/obj/Debug/net10.0/Nexid.Identity.Authentication.GeneratedMSBuildEditorConfig.editorconfig
+/home/devops/projects/Identity service/src/Packages/Nexid.Identity.Authentication/obj/Debug/net10.0/Nexid.Identity.Authentication.AssemblyInfoInputs.cache
+/home/devops/projects/Identity service/src/Packages/Nexid.Identity.Authentication/obj/Debug/net10.0/Nexid.Identity.Authentication.AssemblyInfo.cs
+/home/devops/projects/Identity service/src/Packages/Nexid.Identity.Authentication/obj/Debug/net10.0/Nexid.Identity.Authentication.csproj.CoreCompileInputs.cache
+/home/devops/projects/Identity service/src/Packages/Nexid.Identity.Authentication/obj/Debug/net10.0/Nexid.Identity.Authentication.sourcelink.json
+/home/devops/projects/Identity service/src/Packages/Nexid.Identity.Authentication/obj/Debug/net10.0/Nexid.Identity.Authentication.dll
+/home/devops/projects/Identity service/src/Packages/Nexid.Identity.Authentication/obj/Debug/net10.0/refint/Nexid.Identity.Authentication.dll
+/home/devops/projects/Identity service/src/Packages/Nexid.Identity.Authentication/obj/Debug/net10.0/Nexid.Identity.Authentication.pdb
+/home/devops/projects/Identity service/src/Packages/Nexid.Identity.Authentication/obj/Debug/net10.0/ref/Nexid.Identity.Authentication.dll
