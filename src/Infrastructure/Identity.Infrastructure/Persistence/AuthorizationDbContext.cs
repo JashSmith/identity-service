@@ -1,5 +1,6 @@
 using System.Linq.Expressions;
 using Identity.Domain.Entities.Access;
+using Identity.Domain.Entities.Jobs;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Caching.Memory;
 
@@ -83,6 +84,9 @@ public sealed class AuthorizationDbContext : DbContext
 
     /// <summary>Gets the audit records.</summary>
     public DbSet<AccessAuditRecord> AccessAuditRecords => Set<AccessAuditRecord>();
+
+    /// <summary>Gets the job outbox entries.</summary>
+    public DbSet<JobOutboxEntry> JobOutbox => Set<JobOutboxEntry>();
 
     /// <inheritdoc />
     protected override void OnModelCreating(ModelBuilder modelBuilder)
@@ -327,6 +331,22 @@ public sealed class AuthorizationDbContext : DbContext
         audit.Property(x => x.Payload).HasColumnName("payload").HasColumnType("jsonb");
         audit.Property(x => x.CorrelationId).HasColumnName("correlation_id").HasMaxLength(100);
         audit.HasIndex(x => x.OccurredAt).HasDatabaseName("ix_idn_access_audit_occurred_at");
+
+        var job = modelBuilder.Entity<JobOutboxEntry>();
+        job.ToTable("idn_job_outbox");
+        job.HasKey(x => x.Id).HasName("pk_idn_job_outbox");
+        job.Property(x => x.Id).HasColumnName("id");
+        job.Property(x => x.Type).HasColumnName("type").HasMaxLength(200).IsRequired();
+        job.Property(x => x.Payload).HasColumnName("payload").HasColumnType("jsonb").IsRequired();
+        job.Property(x => x.State).HasColumnName("state").HasMaxLength(20).IsRequired();
+        job.Property(x => x.Attempts).HasColumnName("attempts");
+        job.Property(x => x.CreatedAt).HasColumnName("created_at");
+        job.Property(x => x.ScheduledAt).HasColumnName("scheduled_at");
+        job.Property(x => x.StartedAt).HasColumnName("started_at");
+        job.Property(x => x.FinishedAt).HasColumnName("finished_at");
+        job.Property(x => x.LastError).HasColumnName("last_error");
+        job.HasIndex(x => new { x.State, x.ScheduledAt, x.CreatedAt })
+            .HasDatabaseName("ix_idn_job_outbox_state_scheduled");
 
         // Shared audit columns for every AuditableEntity-derived table.
         foreach (var entity in modelBuilder.Model.GetEntityTypes()

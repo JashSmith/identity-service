@@ -41,6 +41,8 @@ if (!string.IsNullOrWhiteSpace(authorizationConnection))
     builder.Services.AddScoped<IAccessActor, HttpAccessActor>();
     builder.Services.AddAuthorizationUseCases();
     builder.Services.AddAuthorizationPersistence();
+    // Outbox job worker: polls idn_job_outbox and runs registered IJobHandler implementations.
+    builder.Services.AddHostedService<Identity.Infrastructure.Jobs.OutboxJobWorker>();
 }
 builder.Services.AddScoped<ICurrentUserContext, HttpCurrentUserContext>();
 // One Keycloak realm per tenant (see Tenancy/Tenancy.cs); tokens of every tenant realm are accepted.
