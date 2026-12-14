@@ -13,7 +13,7 @@ using System.Reflection;
 [assembly: System.Reflection.AssemblyCompanyAttribute("Nexid.Identity.Authentication.AspNetCore")]
 [assembly: System.Reflection.AssemblyConfigurationAttribute("Debug")]
 [assembly: System.Reflection.AssemblyFileVersionAttribute("1.0.0.0")]
-[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+9a06ca7dd59e6bd2d60b66f6223a27edf47ce0fb")]
+[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+e6961af4b39d8cef57c3cab39ca7f28a2b60deba")]
 [assembly: System.Reflection.AssemblyProductAttribute("Nexid.Identity.Authentication.AspNetCore")]
 [assembly: System.Reflection.AssemblyTitleAttribute("Nexid.Identity.Authentication.AspNetCore")]
 [assembly: System.Reflection.AssemblyVersionAttribute("1.0.0.0")]

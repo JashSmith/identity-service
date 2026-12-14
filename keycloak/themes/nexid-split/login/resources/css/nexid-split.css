@@ -1,0 +1,102 @@
+/*
+ * "nexid-split": two columns on a wide screen — a panel in the organisation's colour with the organisation
+ * name, and the sign-in form beside it. On a narrow screen the panel becomes a short band above the form.
+ * Inherits the palette and fonts of the "nexid" theme (see nexid.css).
+ */
+
+.login-pf body::before { display: none; }
+
+.login-pf body {
+    background: var(--nexid-bg);
+}
+
+/* The card holds both columns, so it has no padding of its own. */
+.pf-v5-c-login__container {
+    max-width: 56rem;
+    padding: 0;
+    border-radius: 18px;
+    overflow: hidden;
+    background: var(--nexid-card);
+    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.12);
+}
+
+/* Narrow screens: the panel is a band above the form. */
+#kc-header {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin: 0;
+    padding: 1.75rem 1.5rem;
+    background: linear-gradient(150deg, var(--nexid-brand), var(--nexid-brand-strong));
+}
+
+#kc-header-wrapper {
+    color: #FFF !important;
+    font-size: 1.4rem;
+    text-align: center;
+}
+
+.pf-v5-c-login__main {
+    border-radius: 0;
+    box-shadow: none;
+    flex: 1 1 auto;
+    min-width: 0;
+    padding: 0 2.25rem 2.25rem;
+}
+
+/* No brand strip above the form: the coloured panel already carries the brand.
+   Block flow, so the title takes the column's full width and does not wrap. */
+.pf-v5-c-login__main-header {
+    display: block;
+    border-top-width: 0;
+    padding: 2.5rem 0 0;
+}
+
+/* A smaller title, so it stays on one line in the narrow column. */
+.pf-v5-c-login__main-header h1.pf-v5-c-title {
+    font-size: 1.5rem;
+    text-align: start;
+}
+
+/* PatternFly adds its own side padding inside the card; the column already has one. */
+.pf-v5-c-login__main-body,
+.pf-v5-c-login__main-footer {
+    padding-left: 0;
+    padding-right: 0;
+}
+
+@media (min-width: 900px) {
+    .pf-v5-c-login__container {
+        display: flex;
+        flex-direction: row;
+        align-items: stretch;
+    }
+
+    #kc-header {
+        flex: 0 0 22rem;
+        padding: 3rem 2rem;
+        /* A girih pattern on the coloured panel, like the default layout. */
+        position: relative;
+        isolation: isolate;
+    }
+
+    #kc-header::after {
+        content: "";
+        position: absolute;
+        inset: 0;
+        z-index: -1;
+        background-color: #FFF;
+        opacity: 0.08;
+        -webkit-mask: url("../img/girih.svg") repeat;
+        mask: url("../img/girih.svg") repeat;
+        -webkit-mask-size: 56px;
+        mask-size: 56px;
+    }
+
+    #kc-header-wrapper {
+        font-size: 1.6rem;
+        line-height: 1.9;
+        text-align: center;
+    }
+
+}

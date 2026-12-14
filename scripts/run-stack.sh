@@ -20,7 +20,9 @@ pid_file="${STACK_PID_FILE:-/tmp/identity-stack.pid}"
 build_log_file="${log_file%.log}-build.log"
 gateway_health="http://localhost:5080/health"
 console_alive="http://localhost:5090/alive"
-timeout_seconds="${STACK_TIMEOUT_SECONDS:-300}"
+setup_url="http://localhost:5091"
+tenant_store="identity-data/tenants.json"
+timeout_seconds="${STACK_TIMEOUT_SECONDS:-900}"
 
 info() { printf '%s\n' "$*"; }
 fail() { printf 'ERROR: %s\n' "$*" >&2; exit 1; }
@@ -28,7 +30,8 @@ fail() { printf 'ERROR: %s\n' "$*" >&2; exit 1; }
 print_urls() {
     info ""
     info "The system is up:"
-    info "  admin console  http://localhost:5090     tenant nexid, user admin / password admin"
+    info "  admin console  http://localhost:5090     sign in with the administrator created in the setup wizard"
+    info "  first-run setup $setup_url     only needed when no organization exists"
     info "  gateway        http://localhost:5080     API docs at /scalar/v1, health at /health"
     info "  Keycloak       https://localhost:18080"
     info "  Aspire         http://localhost:15140    open the login URL with the token printed in $log_file"
@@ -79,7 +82,7 @@ if console_is_alive && gateway_is_healthy; then
 fi
 
 busy=""
-for port in 5080 5090 18080; do
+for port in 5080 5090 5091 18080; do
     port_is_busy "$port" && busy="$busy $port"
 done
 if [ -n "$busy" ]; then
@@ -127,7 +130,14 @@ done
 [ -s "$pid_file" ] || fail "Could not start the AppHost. Log: $log_file"
 apphost_pid="$(cat "$pid_file")"
 
-# 6. Wait for the gateway (Keycloak bootstrap done for every tenant) and the console.
+# 6. Wait for the gateway (Keycloak bootstrap done for every organization) and the console.
+#    On the first run no organization exists yet: the setup service serves the wizard and the services wait for it.
+if [ ! -s "$tenant_store" ]; then
+    info ""
+    info "First run: no organization exists yet."
+    info "Open the setup wizard in a browser:  $setup_url"
+    info "After you create the organization, the gateway and the console start by themselves."
+fi
 start=$SECONDS
 gateway_ok=0
 console_ok=0

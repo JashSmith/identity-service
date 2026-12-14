@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Runs only the admin console against an already running system (started by scripts/run-stack.sh).
-# The AppHost normally passes the tenant list and the OIDC client secret to the console. When the console runs
-# alone, the tenant list comes from appsettings.Development.json and the secret from the AppHost user secrets.
+# The AppHost normally passes the organization list and the OIDC client secret to the console. When the console
+# runs alone, the organizations come from the shared tenant store and the secret from the AppHost user secrets.
 #
 # Usage: bash scripts/run-console.sh [--no-build]
 set -euo pipefail
@@ -24,5 +24,7 @@ secret="$(dotnet user-secrets list --project src/Hosts/Identity.AppHost 2>/dev/n
 build_args=()
 [ "${1:-}" = "--no-build" ] && build_args+=(--no-build)
 
-echo "Starting the console on http://localhost:5090 (tenant nexid)..."
-Console__ClientSecret="$secret" dotnet run --project src/Hosts/Identity.Admin --launch-profile http "${build_args[@]}"
+echo "Starting the console on http://localhost:5090 (organizations from identity-data/tenants.json)..."
+Console__ClientSecret="$secret" \
+Identity__TenantStore__Path="$PWD/identity-data/tenants.json" \
+    dotnet run --project src/Hosts/Identity.Admin --launch-profile http "${build_args[@]}"

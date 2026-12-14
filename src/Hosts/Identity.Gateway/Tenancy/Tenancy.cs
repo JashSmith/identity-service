@@ -1,4 +1,5 @@
 using Identity.Application;
+using Identity.Contracts.Tenancy;
 using Identity.Gateway.Errors;
 using Identity.Infrastructure.Keycloak;
 
@@ -38,22 +39,48 @@ public sealed class TenantRegistry
     {
         _defaultBaseUrl = (cfg["Identity:KeycloakAdmin:BaseUrl"] ?? cfg["Identity:Keycloak:BaseUrl"] ?? "http://localhost:8080").TrimEnd('/');
         // Tokens are issued as <issuer base>/realms/<realm>; the base is the configured authority without its realm.
-        var authority = (cfg["Identity:Authority"] ?? $"{_defaultBaseUrl}/realms/nexid").TrimEnd('/');
-        var realmsAt = authority.LastIndexOf("/realms/", StringComparison.Ordinal);
-        _issuerBase = realmsAt > 0 ? authority[..realmsAt] : _defaultBaseUrl;
+        var authority = cfg["Identity:Authority"]?.TrimEnd('/');
+        var realmsAt = authority?.LastIndexOf("/realms/", StringComparison.Ordinal) ?? -1;
+        _issuerBase = realmsAt > 0 ? authority![..realmsAt] : _defaultBaseUrl;
 
-        var realm = cfg["Identity:KeycloakAdmin:Realm"] ?? cfg["Identity:Keycloak:Realm"] ?? "nexid";
-        Default = new TenantDefinition
+        // Organizations created by the first-run setup; the gateway reads the same file as the setup service.
+        foreach (var stored in TenantStore.Read(cfg["Identity:TenantStore:Path"]))
         {
-            Id = cfg["Identity:DefaultTenant"] ?? realm,
-            DisplayName = cfg["Identity:DefaultTenantName"],
-            Realm = realm,
-            AdminClientId = cfg["Identity:KeycloakAdmin:AdminClientId"] ?? "identity-gateway-admin",
-            AdminClientSecret = cfg["Identity:KeycloakAdmin:AdminClientSecret"] ?? "",
-            ClientId = cfg["Identity:Keycloak:ClientId"] ?? "identity-gateway",
-            ClientSecret = cfg["Identity:Keycloak:ClientSecret"],
-        };
-        _tenants[Default.Id] = Default;
+            _tenants[stored.Id] = new TenantDefinition
+            {
+                Id = stored.Id,
+                DisplayName = stored.DisplayName,
+                Realm = stored.Realm,
+                AdminClientSecret = stored.AdminClientSecret,
+                ClientSecret = stored.ClientSecret,
+            };
+        }
+
+        // Operator configuration still works for deployments that pass realms as environment variables.
+        var realm = cfg["Identity:KeycloakAdmin:Realm"] ?? cfg["Identity:Keycloak:Realm"];
+        if (!string.IsNullOrWhiteSpace(realm))
+        {
+            var configured = new TenantDefinition
+            {
+                Id = cfg["Identity:DefaultTenant"] ?? realm,
+                DisplayName = cfg["Identity:DefaultTenantName"],
+                Realm = realm,
+                AdminClientId = cfg["Identity:KeycloakAdmin:AdminClientId"] ?? "identity-gateway-admin",
+                AdminClientSecret = cfg["Identity:KeycloakAdmin:AdminClientSecret"] ?? "",
+                ClientId = cfg["Identity:Keycloak:ClientId"] ?? "identity-gateway",
+                ClientSecret = cfg["Identity:Keycloak:ClientSecret"],
+            };
+            // An organization from the setup store wins: its secrets are the live ones.
+            if (_tenants.TryGetValue(configured.Id, out var stored))
+            {
+                Default = stored;
+            }
+            else
+            {
+                _tenants[configured.Id] = configured;
+                Default = configured;
+            }
+        }
 
         foreach (var tenant in cfg.GetSection("Identity:Tenants").Get<TenantDefinition[]>() ?? [])
         {
@@ -62,9 +89,12 @@ public sealed class TenantRegistry
             if (!_tenants.TryAdd(tenant.Id, tenant))
                 throw new InvalidOperationException($"Tenant '{tenant.Id}' is configured twice.");
         }
+
+        // With no configured default, the first organization created by the setup wizard is the default.
+        Default ??= _tenants.Values.FirstOrDefault();
     }
 
-    public TenantDefinition Default { get; }
+    public TenantDefinition? Default { get; }
 
     public IReadOnlyCollection<TenantDefinition> All => _tenants.Values;
 
@@ -90,18 +120,19 @@ public sealed class TenantRegistry
 /// <summary>The current request's tenant (the default one outside requests).</summary>
 public sealed class HttpTenantContext(IHttpContextAccessor http, TenantRegistry tenants) : ITenantContext
 {
-    public string TenantId => http.HttpContext?.GetTenant(tenants).Id ?? tenants.Default.Id;
+    public string TenantId => http.HttpContext?.GetTenant(tenants)?.Id ?? tenants.Default?.Id ?? string.Empty;
 }
 
 public static class TenantHttpExtensions
 {
     private const string ItemKey = "identity.tenant";
 
-    public static TenantDefinition GetTenant(this HttpContext http, TenantRegistry tenants) =>
+    public static TenantDefinition? GetTenant(this HttpContext http, TenantRegistry tenants) =>
         http.Items.TryGetValue(ItemKey, out var t) && t is TenantDefinition tenant ? tenant : tenants.Default;
 
     public static TenantDefinition GetTenant(this HttpContext http) =>
-        http.GetTenant(http.RequestServices.GetRequiredService<TenantRegistry>());
+        http.GetTenant(http.RequestServices.GetRequiredService<TenantRegistry>())
+        ?? throw new InvalidOperationException("No organization is configured yet; complete the first-run setup.");
 
     internal static void SetTenant(this HttpContext http, TenantDefinition tenant) => http.Items[ItemKey] = tenant;
 }
@@ -117,11 +148,23 @@ public sealed class TenantResolutionMiddleware(RequestDelegate next, TenantRegis
     {
         var requested = http.Request.Headers[TenantRegistry.HeaderName].ToString();
         if (string.IsNullOrWhiteSpace(requested)) requested = http.Request.Query["tenant"].ToString();
-        TenantDefinition tenant;
+        TenantDefinition? tenant;
         if (string.IsNullOrWhiteSpace(requested)) tenant = tenants.Default;
         else if (!tenants.TryGet(requested.Trim(), out tenant))
         {
             await Error.Validation("tenant.unknown", $"Tenant '{requested}' is not configured.").ToProblem().ExecuteAsync(http);
+            return;
+        }
+        if (tenant is null)
+        {
+            // No organization exists yet. Health stays reachable; everything else asks for the setup wizard.
+            if (http.Request.Path.StartsWithSegments("/health") || http.Request.Path.StartsWithSegments("/alive"))
+            {
+                await next(http);
+                return;
+            }
+            await Error.Validation("tenant.none", "No organization is configured yet; complete the first-run setup.")
+                .ToProblem().ExecuteAsync(http);
             return;
         }
 
@@ -143,7 +186,7 @@ public sealed class TenantIssuerMiddleware(RequestDelegate next, TenantRegistry 
         {
             var issuer = http.User.FindFirst("iss")?.Value?.TrimEnd('/');
             var tenant = http.GetTenant(tenants);
-            if (!string.Equals(issuer, tenants.Issuer(tenant), StringComparison.Ordinal))
+            if (tenant is not null && !string.Equals(issuer, tenants.Issuer(tenant), StringComparison.Ordinal))
             {
                 await Error.Forbidden("tenant.mismatch", "The access token was not issued for this tenant.").ToProblem().ExecuteAsync(http);
                 return;

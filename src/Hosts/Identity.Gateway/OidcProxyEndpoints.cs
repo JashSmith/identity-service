@@ -65,7 +65,8 @@ public static class OidcProxyEndpoints
     private static (string baseUrl, string realm) Keycloak(HttpContext ctx)
     {
         var tenants = ctx.RequestServices.GetRequiredService<TenantRegistry>();
-        var tenant = ctx.GetTenant(tenants);
+        var tenant = ctx.GetTenant(tenants)
+                     ?? throw new InvalidOperationException("No organization is configured yet.");
         return (tenants.BaseUrl(tenant), tenant.Realm);
     }
 }

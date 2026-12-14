@@ -1,5 +1,6 @@
 using System.Collections.Concurrent;
 using System.Security.Claims;
+using Identity.Contracts.Tenancy;
 using Microsoft.AspNetCore.Antiforgery;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
@@ -15,6 +16,8 @@ public sealed class ConsoleOptions
     public string GatewayBaseUrl { get; set; } = "";
     public string ClientId { get; set; } = "identity-admin-console";
     public string ClientSecret { get; set; } = "";
+    /// <summary>Where the first-run wizard lives; only used when no organization exists.</summary>
+    public string SetupBaseUrl { get; set; } = "http://localhost:5091";
     public List<ConsoleTenant> Tenants { get; set; } = [];
 }
 
@@ -58,7 +61,14 @@ public static class ConsoleAuthentication
         bool isDevelopment)
     {
         var options = configuration.GetSection("Console").Get<ConsoleOptions>() ?? new ConsoleOptions();
-        services.Configure<ConsoleOptions>(configuration.GetSection("Console"));
+        // Organizations created by the first-run setup share one file with the gateway.
+        foreach (var stored in TenantStore.Read(configuration["Identity:TenantStore:Path"]))
+        {
+            if (options.Tenants.All(t => !string.Equals(t.Id, stored.Id, StringComparison.OrdinalIgnoreCase)))
+                options.Tenants.Add(new ConsoleTenant { Id = stored.Id, DisplayName = stored.DisplayName, Realm = stored.Realm });
+        }
+        // The list is fixed for the life of the console process: the services start after the wizard created one.
+        services.AddSingleton<IOptions<ConsoleOptions>>(Options.Create(options));
         services.AddSingleton<ConsoleSessionStore>();
         services.AddDistributedMemoryCache();
         // The console cookie carries only a session key; the ticket (claims, permissions) stays in server memory like

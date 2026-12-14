@@ -18,9 +18,14 @@
             }
             @if (Options.Value.Tenants.Count == 0)
             {
-                <EmptyState Icon="domain_disabled" Title="هیچ سازمانی پیکربندی نشده است">
-                    بخش <span class="ltr">Console:Tenants</span> را در تنظیمات کنسول کامل کنید.
+                <EmptyState Icon="rocket_launch" Title="هنوز سازمانی ساخته نشده است">
+                    در اولین اجرا، سازمان و حساب مدیر آن را با جادوگر راه‌اندازی بسازید.
                 </EmptyState>
+                <a class="av-login__tenant" href="@Options.Value.SetupBaseUrl">
+                    <span class="rzi" aria-hidden="true">rocket_launch</span>
+                    <span class="av-login__tenant-name">باز کردن جادوگر راه‌اندازی</span>
+                    <span class="rzi av-login__tenant-go" aria-hidden="true">arrow_back</span>
+                </a>
             }
             <ul class="av-login__tenants">
                 @foreach (var tenant in Options.Value.Tenants)

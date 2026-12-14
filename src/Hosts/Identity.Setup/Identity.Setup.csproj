@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <PropertyGroup>
+    <RootNamespace>Identity.Setup</RootNamespace>
+    <AssemblyName>Identity.Setup</AssemblyName>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../../Core/Identity.Contracts/Identity.Contracts.csproj" />
+    <!-- The same realm template the tenant provisioning tool uses; one source of truth. -->
+    <EmbeddedResource Include="../../../tools/Identity.TenantProvisioning/tenant-realm-template.json"
+                      LogicalName="tenant-realm-template.json" />
+  </ItemGroup>
+
+</Project>

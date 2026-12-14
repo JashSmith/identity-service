@@ -100,6 +100,21 @@ public static class Extensions
                     [HealthStatus.Degraded] = StatusCodes.Status503ServiceUnavailable,
                     [HealthStatus.Unhealthy] = StatusCodes.Status503ServiceUnavailable,
                 },
+                // The check messages (e.g. which bootstrap step is pending) make a 503 actionable.
+                ResponseWriter = async (context, report) =>
+                {
+                    context.Response.ContentType = "application/json; charset=utf-8";
+                    await context.Response.WriteAsJsonAsync(new
+                    {
+                        status = report.Status.ToString(),
+                        checks = report.Entries.Select(entry => new
+                        {
+                            name = entry.Key,
+                            status = entry.Value.Status.ToString(),
+                            description = entry.Value.Description,
+                        }),
+                    });
+                },
             });
             app.MapHealthChecks(AlivenessEndpointPath, new HealthCheckOptions
             {

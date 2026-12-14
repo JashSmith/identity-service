@@ -60,11 +60,12 @@ Delegated admins may only manage users inside their own scope and grant only wha
 | `src/Hosts/Identity.ServiceDefaults` | OpenTelemetry, health, service discovery, resilience (no retries for unsafe methods) |
 | `src/Hosts/Identity.Gateway` | Host: minimal API endpoints, error model, tenancy (`Tenancy/`), Keycloak bootstrap (`Bootstrap/`) |
 | `src/Hosts/Identity.Admin` | Persian RTL admin console (Radzen Blazor, interactive server, OIDC code + PKCE per tenant) |
+| `src/Hosts/Identity.Setup` | First-run setup host (port 5091): the only holder of master credentials; creates the first realm and writes the shared tenant store |
 | `src/Core/Identity.Application` / `Identity.Domain` / `Identity.Contracts` | Use cases, domain, DTOs |
 | `src/Infrastructure/Identity.Infrastructure.Keycloak` / `.Redis` / `.Sms` / `Identity.Infrastructure` | Adapters (`.Sms`: SMS providers; add one with `AddSmsProvider<T>()`) |
 | `src/Packages/Nexid.Identity.*` | Consumer packages |
 | `tools/Identity.TenantProvisioning` | Operator tool: creates a new tenant realm with master credentials (the gateway never gets them) |
-| `keycloak/realms` | Realm import: `nexid` (نکسید), the only organization (imported only when the realm does not exist) |
+| `keycloak/realms` | Sample realm used by the provisioning tool; the AppHost imports nothing: the first-run setup creates the first organization |
 | `keycloak/themes` | Keycloak themes mounted into the container (Persian `nexid` login theme) |
 | `keycloak/extensions` | Java Keycloak extensions (weekly-schedule authenticator; SMS sign-in authenticators with their login templates and messages in `theme-resources`), built and unit-tested in Docker by `scripts/build-keycloak-extensions.sh` into `keycloak/providers` |
 | `scripts/smoke-test.sh` | Business-flow smoke test against a running stack |

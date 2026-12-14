@@ -29,7 +29,7 @@ fi
 
 # 2. Its children (gateway, console, AppHost) can survive the parent and keep their ports.
 #    The patterns match the processes' own command lines, not this script.
-for pattern in 'Identity\.AppHost' 'Identity\.Gateway' 'Identity\.Admin'; do
+for pattern in 'Identity\.AppHost' 'Identity\.Gateway' 'Identity\.Admin' 'Identity\.Setup'; do
     if pkill -f "$pattern" 2>/dev/null; then stopped=1; fi
 done
 

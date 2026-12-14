@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="color-scheme" content="light dark" />
+    <title>راه‌اندازی اولیه | درگاه هویت نکسید</title>
+    <link rel="stylesheet" href="setup.css" />
+</head>
+<body>
+<main class="shell">
+    <header class="brand">
+        <span class="brand__mark" aria-hidden="true">✦</span>
+        <span class="brand__text">
+            <strong>درگاه هویت نکسید</strong>
+            <small>راه‌اندازی اولیه</small>
+        </span>
+    </header>
+
+    <section class="card" aria-labelledby="wizard-title">
+        <p class="eyebrow">اولین اجرا</p>
+        <h1 id="wizard-title">سازمان خود را بسازید</h1>
+        <p class="lead">هنوز هیچ سازمانی پیکربندی نشده است. در چند گام، سازمان و حساب مدیر آن را می‌سازیم.</p>
+
+        <ol class="steps" aria-label="گام‌های راه‌اندازی">
+            <li class="step is-current" data-indicator="1"><span>۱</span>سازمان</li>
+            <li class="step" data-indicator="2"><span>۲</span>حساب مدیر</li>
+            <li class="step" data-indicator="3"><span>۳</span>صفحه ورود</li>
+            <li class="step" data-indicator="4"><span>۴</span>امکانات</li>
+            <li class="step" data-indicator="5"><span>۵</span>تأیید</li>
+        </ol>
+
+        <form id="wizard" novalidate>
+            <fieldset class="panel is-active" data-step="1">
+                <legend class="sr-only">سازمان</legend>
+                <label class="field">
+                    <span>نام سازمان</span>
+                    <input id="org-name" name="name" type="text" maxlength="100" autocomplete="organization" placeholder="مثلاً شرکت الف" required />
+                    <small>این نام در داشبورد و صفحه ورود دیده می‌شود.</small>
+                </label>
+                <label class="field">
+                    <span>شناسه فنی سازمان</span>
+                    <input id="org-realm" name="realm" type="text" maxlength="50" dir="ltr" autocomplete="off" placeholder="company-a" required />
+                    <small>در آدرس سامانه استفاده می‌شود: حروف کوچک انگلیسی، رقم، نقطه، خط تیره و زیرخط. اگر نام فارسی است، یک شناسه کوتاه انگلیسی بنویسید.</small>
+                </label>
+
+                <section id="existing" class="existing" hidden aria-labelledby="existing-title">
+                    <h2 id="existing-title">یا سازمان موجود را وصل کنید</h2>
+                    <p>اگر این سامانه از قبل سازمانی دارد، آن را بدون ساخت دوباره وصل کنید.</p>
+                    <ul id="existing-list" class="existing__list"></ul>
+                </section>
+            </fieldset>
+
+            <fieldset class="panel" data-step="2">
+                <legend class="sr-only">حساب مدیر</legend>
+                <label class="field">
+                    <span>نام کاربری مدیر</span>
+                    <input id="admin-username" name="adminUsername" type="text" dir="ltr" value="admin" maxlength="60" autocomplete="username" required />
+                </label>
+                <label class="field">
+                    <span>رمز عبور</span>
+                    <input id="admin-password" name="adminPassword" type="password" minlength="8" autocomplete="new-password" required />
+                    <small>دست‌کم ۸ نویسه. این رمز را جایی امن نگه دارید.</small>
+                </label>
+                <label class="field">
+                    <span>تکرار رمز عبور</span>
+                    <input id="admin-password-confirm" type="password" autocomplete="new-password" required />
+                </label>
+            </fieldset>
+
+            <fieldset class="panel" data-step="3">
+                <legend class="sr-only">صفحه ورود</legend>
+                <p class="panel__hint">ساختار پیش‌فرض صفحه ورود را انتخاب کنید. بعداً از تنظیمات کنسول تغییر می‌کند.</p>
+                <div id="themes" class="themes" role="radiogroup" aria-label="قالب صفحه ورود"></div>
+            </fieldset>
+
+            <fieldset class="panel" data-step="4">
+                <legend class="sr-only">امکانات</legend>
+                <p class="panel__hint">مشخص کنید این سامانه با چه امکاناتی راه‌اندازی شود. هر مورد بعداً از تنظیمات کنسول هم تغییر می‌کند.</p>
+                <div class="features">
+                    <label class="feature">
+                        <input type="checkbox" id="feature-sms" value="sms" />
+                        <span class="feature__body"><strong>پیامک</strong><small>کد ورود و اعلان با پیامک. سرویس پیامک را بعداً در کنسول تنظیم می‌کنید.</small></span>
+                    </label>
+                    <label class="feature">
+                        <input type="checkbox" id="feature-email" value="email" />
+                        <span class="feature__body"><strong>ایمیل</strong><small>بازیابی رمز، تأیید ایمیل و اعلان‌ها با ایمیل سازمان.</small></span>
+                    </label>
+                    <label class="feature">
+                        <input type="checkbox" id="feature-ldap" value="ldap" />
+                        <span class="feature__body"><strong>Active Directory</strong><small>کاربران با حساب دامنه خود وارد می‌شوند.</small></span>
+                    </label>
+                </div>
+
+                <section id="smtp" class="smtp" hidden aria-labelledby="smtp-title">
+                    <h2 id="smtp-title">سرور ارسال ایمیل</h2>
+                    <p>این اطلاعات در سازمان ذخیره می‌شود تا سامانه ایمیل بفرستد. با «آزمایش اتصال» پیش از ساخت سازمان بررسی می‌شود.</p>
+                    <div class="smtp__grid">
+                        <label class="field"><span>آدرس سرور</span><input id="smtp-host" type="text" dir="ltr" placeholder="smtp.example.com" autocomplete="off" /></label>
+                        <label class="field"><span>درگاه</span><input id="smtp-port" type="number" dir="ltr" min="1" max="65535" value="587" /></label>
+                        <label class="field"><span>نشانی فرستنده</span><input id="smtp-from" type="email" dir="ltr" placeholder="no-reply@example.com" autocomplete="off" /></label>
+                        <label class="field"><span>رمزنگاری</span>
+                            <select id="smtp-security" dir="ltr">
+                                <option value="starttls" selected>STARTTLS</option>
+                                <option value="ssl">SSL/TLS</option>
+                                <option value="none">بدون رمزنگاری</option>
+                            </select>
+                        </label>
+                        <label class="field"><span>نام کاربری (اختیاری)</span><input id="smtp-username" type="text" dir="ltr" autocomplete="off" /></label>
+                        <label class="field"><span>رمز عبور (اختیاری)</span><input id="smtp-password" type="password" dir="ltr" autocomplete="new-password" /></label>
+                    </div>
+                    <div class="smtp__test">
+                        <button type="button" id="smtp-test" class="button button--ghost">آزمایش اتصال</button>
+                        <p id="smtp-result" class="smtp__result" role="status" aria-live="polite" hidden></p>
+                    </div>
+                </section>
+            </fieldset>
+
+            <fieldset class="panel" data-step="5">
+                <legend class="sr-only">تأیید</legend>
+                <dl class="summary">
+                    <div><dt>نام سازمان</dt><dd id="sum-name">—</dd></div>
+                    <div><dt>شناسه سازمان</dt><dd id="sum-realm" class="ltr">—</dd></div>
+                    <div><dt>مدیر</dt><dd id="sum-admin" class="ltr">—</dd></div>
+                    <div><dt>صفحه ورود</dt><dd id="sum-theme">—</dd></div>
+                    <div><dt>امکانات</dt><dd id="sum-features">—</dd></div>
+                </dl>
+                <p class="panel__hint">با زدن «ساخت سازمان»، Realm اختصاصی سازمان در Keycloak ساخته می‌شود. این کار چند ثانیه طول می‌کشد.</p>
+            </fieldset>
+
+            <p id="error" class="alert" role="alert" aria-live="polite" hidden></p>
+
+            <div class="actions">
+                <button type="button" id="back" class="button button--ghost" hidden>بازگشت</button>
+                <button type="button" id="next" class="button">ادامه</button>
+                <button type="submit" id="submit" class="button" hidden>ساخت سازمان</button>
+            </div>
+        </form>
+
+        <div id="done" class="done" hidden>
+            <span class="done__icon" aria-hidden="true">✓</span>
+            <h2>سازمان ساخته شد</h2>
+            <p>سرویس‌ها اکنون راه‌اندازی می‌شوند. چند لحظه صبر کنید و سپس وارد کنسول شوید.</p>
+            <a id="console-link" class="button" href="http://localhost:5090">رفتن به کنسول مدیریت</a>
+        </div>
+    </section>
+
+    <p class="footnote">رمز مدیر کل Keycloak فقط در همین سرویس راه‌اندازی استفاده می‌شود و به درگاه یا کنسول داده نمی‌شود.</p>
+</main>
+<script src="setup.js"></script>
+</body>
+</html>

@@ -17,7 +17,11 @@ public sealed class AdminConsoleClientOptions
     /// <summary>Base URL of the console, e.g. <c>http://localhost:5090</c>.</summary>
     public string? BaseUrl { get; set; }
 
-    public string LoginTheme { get; set; } = "nexid";
+    /// <summary>
+    /// Login theme of the console's own sign-in page. Empty follows the organization's layout (the realm's login
+    /// theme), so the layout chosen in the setup wizard or in the settings applies to the console too.
+    /// </summary>
+    public string? LoginTheme { get; set; }
 }
 
 /// <summary>
@@ -70,7 +74,9 @@ public sealed class KeycloakAdminConsoleClient(
             : new Dictionary<string, string>();
         attributes["pkce.code.challenge.method"] = "S256";
         attributes["post.logout.redirect.uris"] = $"{baseUrl}/signout-callback-oidc-*##{baseUrl}/*";
-        attributes["login_theme"] = o.LoginTheme;
+        // Keycloak merges client attributes on update, so this cannot be removed; an empty value makes the login
+        // page follow the organization's layout (the realm's login theme).
+        attributes["login_theme"] = o.LoginTheme ?? "";
         body["attributes"] = attributes;
 
         string uuid;
