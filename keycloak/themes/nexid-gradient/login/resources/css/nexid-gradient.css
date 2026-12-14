@@ -1,0 +1,39 @@
+/*
+ * "nexid-gradient": a deep gradient of the organisation's colour behind a frosted glass card.
+ * Inherits the palette and fonts of the "nexid" theme (see nexid.css).
+ */
+
+.login-pf body::before { display: none; }
+
+.login-pf body {
+    background:
+        radial-gradient(120% 120% at 100% 0%, color-mix(in srgb, var(--nexid-brand) 60%, transparent) 0%, transparent 55%),
+        linear-gradient(165deg, color-mix(in srgb, var(--nexid-brand) 42%, var(--nexid-bg)), var(--nexid-bg) 70%);
+    background-attachment: fixed;
+}
+
+/* The organisation name sits on the gradient, not on a card. */
+#kc-header-wrapper {
+    color: var(--nexid-text) !important;
+    font-size: 1.5rem;
+    font-weight: 800;
+    text-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
+}
+
+.pf-v5-c-login__main {
+    background: color-mix(in srgb, var(--nexid-card) 82%, transparent);
+    border: 1px solid color-mix(in srgb, #FFF 45%, transparent);
+    border-radius: 18px;
+    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.18);
+    -webkit-backdrop-filter: blur(14px);
+    backdrop-filter: blur(14px);
+}
+
+/* No brand strip above the form: the gradient and the frosted card already carry the brand. */
+.pf-v5-c-login__main-header {
+    border-top-width: 0;
+}
+
+.pf-v5-c-login__container {
+    max-width: 26rem;
+}

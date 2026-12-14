@@ -1,12 +1,21 @@
 // Local orchestration for the Identity Gateway stack:
-// PostgreSQL (Keycloak's database) -> Keycloak -> Identity Gateway -> admin console, plus Redis as cache.
+// PostgreSQL (Keycloak's database) -> Keycloak -> first-run setup -> Identity Gateway -> admin console, plus Redis as cache.
 // The gateway keeps no database of its own; Keycloak is the single source of truth.
+//
+// There is no imported realm: on the first run no organization exists, the setup service serves the wizard and the
+// gateway and console wait for it. Afterwards the organizations created by the wizard are read from the shared
+// tenant store (identity-data/tenants.json).
 
-const string KeycloakRealm = "nexid";
 const string KeycloakImageTag = "26.4";
 // Fixed so the token issuer stays stable across runs; 8080 is avoided because it is
 // commonly taken by other local web servers.
 const int KeycloakPort = 18080;
+const int SetupPort = 5091;
+// Local mail catcher (Mailpit) for testing the email settings of an organization. It accepts every message on
+// SMTP 1025 and shows them on http://localhost:8025; nothing is sent to the internet.
+const int MailpitSmtpPort = 1025;
+const int MailpitUiPort = 8025;
+const string AdminConsoleUrl = "http://localhost:5090";
 
 // Before anything creates an HttpClient: with a Windows system proxy that does not bypass local addresses, the
 // AppHost's calls to Aspire's orchestrator on localhost would go to the proxy and time out after two minutes.
@@ -27,8 +36,15 @@ var authorizationDb = postgres.AddDatabase("authorization-db", databaseName: "id
 var redis = builder.AddRedis("redis")
     .WithDataVolume("identity-redis-data");
 
+// Test SMTP server. An organization can point its email settings at localhost:1025 (no TLS, no login) and every
+// message, including the password-reset mail Keycloak sends, is visible on http://localhost:8025.
+var mailpit = builder.AddContainer("mailpit", "axllent/mailpit", "v1.21")
+    // isProxied: false publishes the ports directly, so the console's email settings always use localhost:1025.
+    .WithEndpoint(name: "smtp", port: MailpitSmtpPort, targetPort: 1025, isProxied: false)
+    .WithHttpEndpoint(name: "ui", port: MailpitUiPort, targetPort: 8025, isProxied: false);
+
 // Bootstrap admin of the master realm. The password is generated once and persisted
-// in the AppHost user secrets; it is never hardcoded.
+// in the AppHost user secrets; it is never hardcoded. Only the setup service receives it.
 var keycloakAdmin = builder.AddParameter("keycloak-admin", "admin");
 var keycloakAdminPassword = builder.AddParameter(
     "keycloak-admin-password",
@@ -36,19 +52,22 @@ var keycloakAdminPassword = builder.AddParameter(
     secret: true,
     persist: true);
 
-// Confidential client secrets: generated once, persisted in the AppHost user secrets and injected
-// into the realm import through ${...} placeholders, so no secret lives in the repository.
+// The console's OIDC client secret. The gateway creates this client in every organization at its next start.
+var adminConsoleClientSecret = ClientSecret("admin-console-client-secret");
+// The gateway's own client secrets. New organizations get fresh secrets from the setup service; these persisted
+// values are used to reconnect an organization that already exists.
 var gatewayClientSecret = ClientSecret("gateway-client-secret");
 var gatewayAdminClientSecret = ClientSecret("gateway-admin-client-secret");
-// The admin console's OIDC client; the gateway creates it in every tenant realm with this secret.
-var adminConsoleClientSecret = ClientSecret("admin-console-client-secret");
 // Shared by Keycloak's Nexid SMS authenticators and the gateway: signs the "send this SMS code" calls.
 var smsHookSecret = ClientSecret("sms-hook-secret");
-const string AdminConsoleUrl = "http://localhost:5090";
+
+// Organizations created by the setup wizard; the same file is read by the gateway and the console.
+var tenantStore = Path.GetFullPath(Path.Combine(builder.AppHostDirectory, "..", "..", "..", "identity-data", "tenants.json"));
+Directory.CreateDirectory(Path.GetDirectoryName(tenantStore)!);
 
 var keycloak = builder.AddKeycloak("keycloak", port: KeycloakPort, keycloakAdmin, keycloakAdminPassword)
     .WithImageTag(KeycloakImageTag)
-    .WithRealmImport(KeycloakAssets("realms"))
+    // No realm import: the first run starts with no organization at all.
     // Custom themes (e.g. "nexid": Persian RTL login); Keycloak's built-in themes live in its jars, not in this folder.
     .WithBindMount(KeycloakAssets("themes"), "/opt/keycloak/themes", isReadOnly: true)
     // Extensions built by scripts/build-keycloak-extensions.sh (e.g. the weekly-schedule authenticator).
@@ -63,23 +82,32 @@ var keycloak = builder.AddKeycloak("keycloak", port: KeycloakPort, keycloakAdmin
     // (Aspire dashboard, console, demo apps, other local projects) to Keycloak too, so the cap is reached in development
     // even though each of our cookies is small. 32 KB matches Kestrel's limit for the other services; HTTP/1.1 is not affected.
     .WithEnvironment("QUARKUS_HTTP_LIMITS_MAX_HEADER_LIST_SIZE", "32768")
-    .WithEnvironment("GATEWAY_CLIENT_SECRET", gatewayClientSecret)
-    .WithEnvironment("GATEWAY_ADMIN_CLIENT_SECRET", gatewayAdminClientSecret)
     .WithEnvironment("NEXID_SMS_HOOK_SECRET", smsHookSecret)
     .WaitFor(keycloakDb);
 
 var keycloakHttp = keycloak.GetEndpoint("http");
 
+// First-run setup. It is the only component that holds the master credentials (the gateway and the console never
+// get them). The health check stays unhealthy until at least one organization exists, so the services below do not
+// start against a Keycloak without a realm.
+var setup = builder.AddProject<Projects.Identity_Setup>("identity-setup")
+    .WithHttpEndpoint(port: SetupPort, name: "http")
+    .WithEnvironment("Identity__TenantStore__Path", tenantStore)
+    .WithEnvironment("Setup__KeycloakBaseUrl", keycloakHttp)
+    .WithEnvironment("Setup__MasterUser", "admin")
+    .WithEnvironment("Setup__MasterPassword", keycloakAdminPassword)
+    // The login page layouts the wizard offers (keycloak/themes); the organisation picks one.
+    .WithEnvironment("Setup__LoginThemes", "nexid,nexid-minimal,nexid-split,nexid-gradient")
+    .WithEnvironment("Setup__ConsoleBaseUrl", AdminConsoleUrl)
+    .WithEnvironment("Setup__GatewayAdminClientSecret", gatewayAdminClientSecret)
+    .WithEnvironment("Setup__GatewayClientSecret", gatewayClientSecret)
+    .WithHttpHealthCheck("/health")
+    .WaitFor(keycloak);
+
 var gateway = builder.AddProject<Projects.Identity_Gateway>("identity-gateway")
-    .WithEnvironment("Identity__Authority", ReferenceExpression.Create($"{keycloakHttp}/realms/{KeycloakRealm}"))
     .WithEnvironment("Identity__Keycloak__BaseUrl", keycloakHttp)
-    .WithEnvironment("Identity__Keycloak__Realm", KeycloakRealm)
-    .WithEnvironment("Identity__Keycloak__ClientSecret", gatewayClientSecret)
     .WithEnvironment("Identity__KeycloakAdmin__BaseUrl", keycloakHttp)
-    .WithEnvironment("Identity__KeycloakAdmin__Realm", KeycloakRealm)
-    // The gateway uses its own service account in the tenant realm, never the master superuser.
-    .WithEnvironment("Identity__KeycloakAdmin__AdminClientId", "identity-gateway-admin")
-    .WithEnvironment("Identity__KeycloakAdmin__AdminClientSecret", gatewayAdminClientSecret)
+    .WithEnvironment("Identity__TenantStore__Path", tenantStore)
     .WithEnvironment("Identity__AdminConsole__BaseUrl", AdminConsoleUrl)
     .WithEnvironment("Identity__AdminConsole__ClientSecret", adminConsoleClientSecret)
     .WithEnvironment("Identity__Redis__Configuration", redis.Resource.ConnectionStringExpression)
@@ -89,7 +117,8 @@ var gateway = builder.AddProject<Projects.Identity_Gateway>("identity-gateway")
     .WithHttpHealthCheck("/health/live")
     .WaitFor(authorizationDb)
     .WaitFor(keycloak)
-    .WaitFor(redis);
+    .WaitFor(redis)
+    .WaitFor(setup);
 
 var gatewayHttp = gateway.GetEndpoint("http");
 // Keycloak (a container) calls the gateway to deliver SMS sign-in codes; Aspire resolves the host address for it.
@@ -97,23 +126,25 @@ keycloak.WithEnvironment("NEXID_GATEWAY_URL", gatewayHttp);
 gateway.WithEnvironment("Identity__PublicBaseUrl", gatewayHttp);
 
 // Persian (RTL) admin console: signs in through Keycloak (Nexid login theme) and calls the gateway API.
+// Its organizations come from the shared tenant store, which by now has at least one entry.
 builder.AddProject<Projects.Identity_Admin>("identity-admin")
     .WithEnvironment("Console__KeycloakBaseUrl", keycloakHttp)
     .WithEnvironment("Console__GatewayBaseUrl", gatewayHttp)
     .WithEnvironment("Console__ClientSecret", adminConsoleClientSecret)
-    .WithEnvironment("Console__Tenants__0__Id", "nexid")
-    .WithEnvironment("Console__Tenants__0__DisplayName", "نکسید")
-    .WithEnvironment("Console__Tenants__0__Realm", KeycloakRealm)
+    .WithEnvironment("Console__SetupBaseUrl", "http://localhost:5091")
+    .WithEnvironment("Identity__TenantStore__Path", tenantStore)
     .WithHttpHealthCheck("/alive")
-    .WaitFor(gateway);
+    .WaitFor(gateway)
+    .WaitFor(setup);
 
 // Fail at once (not after Aspire's two-minute orchestrator timeout) when another stack holds the fixed ports.
 if (builder.ExecutionContext.IsRunMode)
-    PortPreflight.EnsureFree((5080, "identity-gateway"), (5090, "identity-admin"), (KeycloakPort, "keycloak"));
+    PortPreflight.EnsureFree((5080, "identity-gateway"), (5090, "identity-admin"), (SetupPort, "identity-setup"),
+        (KeycloakPort, "keycloak"), (MailpitSmtpPort, "mailpit-smtp"), (MailpitUiPort, "mailpit-ui"));
 
 builder.Build().Run();
 
-// Realms, themes and providers live in the repository's keycloak/ folder (next to the Java extensions).
+// Themes and providers live in the repository's keycloak/ folder (next to the Java extensions).
 string KeycloakAssets(string folder) => Path.GetFullPath(Path.Combine(builder.AppHostDirectory, "..", "..", "..", "keycloak", folder));
 
 IResourceBuilder<ParameterResource> ClientSecret(string name) => builder.AddParameter(

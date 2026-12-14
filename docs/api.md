@@ -106,6 +106,7 @@
 | ‏`GET` و `PUT /settings/login` | گزینه‌ها و قالب صفحه ورود |
 | ‏`/settings/identity-providers` | سرویس‌های ورود خارجی (OIDC، ‏SAML، ‏Google، ‏Microsoft، ‏GitHub) |
 | ‏`/settings/ldap` | ‏LDAP و Active Directory؛ ‏`POST /settings/ldap/test` و `POST /settings/ldap/{id}/sync` |
+| ‏`/settings/email` | سرور ارسال ایمیل سازمان؛ `POST /settings/email/test` اتصال را بدون ارسال نامه بررسی می‌کند |
 | ‏`GET` و `PUT /settings/events` | روشن یا خاموش کردن ثبت رویدادهای ورود و مدیریتی و مدت نگهداری (۱ تا ۳۶۵ روز) |
 
 مسیرهای پیامک (`/settings/sms`، ‏`/settings/sms/providers`، ‏`/settings/sms/test`، ‏`/settings/sms/outbox`) در [پیامک](sms.md#api) و مسیرهای ورود با پیامک (`/settings/sms/login` و پارامترهای `phone_number` و `sms_code` در `POST /auth/login`) در [ورود با پیامک](sms-login.md) آمده است.

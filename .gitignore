@@ -498,6 +498,8 @@ identity-signing-keys.json
 .tmp*
 # Tenant provisioning output: client secrets and temporary passwords (never commit)
 *.tenant.env
+# Organizations created by the first-run setup (holds client secrets)
+identity-data/
 
 # Keycloak extensions: Maven output and the built jar
 keycloak/extensions/target/

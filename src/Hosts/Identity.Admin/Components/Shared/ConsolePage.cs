@@ -19,6 +19,7 @@ public abstract class ConsolePage : ComponentBase
     [Inject] protected DialogService Dialogs { get; set; } = default!;
     [Inject] protected NavigationManager Navigation { get; set; } = default!;
     [Inject] protected ConsoleAccess Access { get; set; } = default!;
+    [Inject] protected ILogger<ConsolePage> Log { get; set; } = default!;
     [CascadingParameter] protected Task<AuthenticationState> AuthenticationState { get; set; } = default!;
 
     protected bool Busy { get; private set; }
@@ -49,6 +50,13 @@ public abstract class ConsolePage : ComponentBase
         catch (HttpRequestException)
         {
             Notifications.Notify(NotificationSeverity.Error, "ارتباط با درگاه هویت برقرار نشد", duration: 8000);
+            return false;
+        }
+        catch (Exception ex)
+        {
+            // An unexpected answer must not tear down the page: the administrator sees a message and can retry.
+            Log?.LogError(ex, "Unexpected failure in the console page {Page}", GetType().Name);
+            Notifications.Notify(NotificationSeverity.Error, "خطای پیش‌بینی‌نشده", ex.Message, duration: 10_000);
             return false;
         }
         finally

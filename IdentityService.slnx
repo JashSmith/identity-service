@@ -25,6 +25,7 @@
         <Project Path="src/Hosts/Identity.AppHost/Identity.AppHost.csproj"/>
         <Project Path="src/Hosts/Identity.Gateway/Identity.Gateway.csproj"/>
         <Project Path="src/Hosts/Identity.ServiceDefaults/Identity.ServiceDefaults.csproj"/>
+        <Project Path="src/Hosts/Identity.Setup/Identity.Setup.csproj"/>
     </Folder>
     <Folder Name="/src/Infrastructure/">
         <Project Path="src/Infrastructure/Identity.Infrastructure/Identity.Infrastructure.csproj"/>
@@ -54,6 +55,7 @@
         <Project Path="tests/Identity.E2E.Tests/Identity.E2E.Tests.csproj"/>
         <Project Path="tests/Identity.Gateway.Tests/Identity.Gateway.Tests.csproj"/>
         <Project Path="tests/Identity.Packages.Tests/Identity.Packages.Tests.csproj"/>
+        <Project Path="tests/Identity.Setup.Tests/Identity.Setup.Tests.csproj"/>
         <Project Path="tests/Identity.TenantProvisioning.Tests/Identity.TenantProvisioning.Tests.csproj"/>
     </Folder>
 </Solution>

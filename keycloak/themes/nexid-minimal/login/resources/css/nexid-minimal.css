@@ -1,0 +1,43 @@
+/*
+ * "nexid-minimal": one narrow card on a plain surface. No girih pattern, no shadow, no coloured top bar.
+ * Inherits the palette and fonts of the "nexid" theme (see nexid.css).
+ */
+
+.login-pf body::before { display: none; }
+
+.login-pf body {
+    background: var(--nexid-bg);
+}
+
+/* The organisation name stays, smaller and quieter than on the other layouts. */
+#kc-header {
+    margin-bottom: 1.25rem;
+}
+
+#kc-header-wrapper {
+    font-size: 1.15rem;
+    font-weight: 700;
+    color: var(--nexid-text-muted) !important;
+}
+
+.pf-v5-c-login__container {
+    max-width: 25rem;
+}
+
+.pf-v5-c-login__main {
+    border: 1px solid color-mix(in srgb, var(--nexid-text) 12%, transparent);
+    border-radius: 10px;
+    box-shadow: none;
+}
+
+/* No brand-coloured strip above the form. */
+.pf-v5-c-login__main-header {
+    border-top-width: 0;
+}
+
+.pf-v5-c-login__main-header,
+.pf-v5-c-login__main-body,
+.pf-v5-c-login__main-footer {
+    padding-left: 1.5rem;
+    padding-right: 1.5rem;
+}

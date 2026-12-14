@@ -32,6 +32,15 @@ public sealed class KeycloakBootstrapper(
 
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
+        if (tenants.All.Count == 0)
+        {
+            // First run before the setup wizard: the gateway stays healthy and does no Keycloak work.
+            _completed = true;
+            _status = "no organization configured";
+            logger.LogInformation("Keycloak bootstrap skipped: no organization is configured yet");
+            return;
+        }
+
         foreach (var tenant in tenants.All)
         {
             using var realm = KeycloakTenant.Use(tenants.KeycloakOptions(tenant));

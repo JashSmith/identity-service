@@ -13,8 +13,9 @@ using Identity.Gateway.Bootstrap;
 
 var builder = WebApplication.CreateBuilder(args);
 builder.AddServiceDefaults();
-var authority = builder.Configuration["Identity:Authority"] ??
-                throw new InvalidOperationException("Identity:Authority is required.");
+// The accepted issuer is the default organization's realm; with no organization yet the placeholder can never
+// match a real token, because the services only start after the first-run setup created one.
+var authority = builder.Configuration["Identity:Authority"]?.TrimEnd('/');
 var audience = builder.Configuration["Identity:Audience"] ?? string.Empty;
 var requireHttpsMetadata = builder.Configuration["Identity:RequireHttpsMetadata"] ?? "false";
 
@@ -48,7 +49,9 @@ builder.Services.AddSingleton(tenantRegistry);
 builder.Services.AddSingleton<ITenantContext, Identity.Gateway.Tenancy.HttpTenantContext>();
 builder.Services.AddNexidAuthentication(options =>
 {
-    options.Authority = authority;
+    options.Authority = authority ?? (tenantRegistry.Default is { } defaultTenant
+        ? tenantRegistry.Issuer(defaultTenant)
+        : "http://127.0.0.1:9/realms/none");
     options.AdditionalAuthorities = tenantRegistry.All.Where(t => !ReferenceEquals(t, tenantRegistry.Default))
         .Select(tenantRegistry.Issuer).ToArray();
     options.Audience = audience;

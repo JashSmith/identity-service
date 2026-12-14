@@ -20,6 +20,14 @@ public static class SettingsEndpoints
         MapSetting<BruteForceSettingsDto>(g, "/brute-force", "BruteForceSettings", (s, ct) => s.GetBruteForceAsync(ct), (s, v, ct) => s.SetBruteForceAsync(v, ct));
         MapSetting<OtpSettingsDto>(g, "/otp", "OtpSettings", (s, ct) => s.GetOtpAsync(ct), (s, v, ct) => s.SetOtpAsync(v, ct));
         MapSetting<LoginSettingsDto>(g, "/login", "LoginSettings", (s, ct) => s.GetLoginAsync(ct), (s, v, ct) => s.SetLoginAsync(v, ct));
+        MapSetting<EmailSettingsDto>(g, "/email", "EmailSettings", (s, ct) => s.GetEmailAsync(ct), (s, v, ct) => s.SetEmailAsync(v, ct));
+
+        // Checks the mail server without sending a mail. A stored password is used when the mask is sent.
+        g.MapPost("/email/test", async (EmailSettingsDto req, IAuthSettingsService s, CancellationToken ct) =>
+                (await s.TestEmailAsync(req, ct)).ToHttpResult(() => Results.Ok(new { success = true })))
+            .WithValidation<EmailSettingsDto>()
+            .RequireAuthorization(IamPermissions.SettingsManage).WithName("TestEmailServer")
+            .Produces<object>(200).ProducesProblem(400);
 
         var idp = g.MapGroup("/identity-providers");
         idp.MapGet("", async (IAuthSettingsService s, CancellationToken ct) =>

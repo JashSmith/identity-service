@@ -26,7 +26,7 @@ public sealed class TenancyTests
     {
         var registry = Registry();
 
-        Assert.Equal("nexid", registry.Default.Id);
+        Assert.Equal("nexid", registry.Default!.Id);
         Assert.Equal("http://kc:8080/realms/nexid", registry.Issuer(registry.Default));
         Assert.Equal("http://kc-internal:8080", registry.KeycloakOptions(registry.Default).BaseUrl);
     }
