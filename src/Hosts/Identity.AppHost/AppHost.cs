@@ -7,6 +7,10 @@ const string KeycloakImageTag = "26.4";
 // Fixed so the token issuer stays stable across runs; 8080 is avoided because it is
 // commonly taken by other local web servers.
 const int KeycloakPort = 18080;
+// Local mail catcher (Mailpit) for testing the email settings of an organization. It accepts every message on
+// SMTP 1025 and shows them on http://localhost:8025; nothing is sent to the internet.
+const int MailpitSmtpPort = 1025;
+const int MailpitUiPort = 8025;
 
 // Before anything creates an HttpClient: with a Windows system proxy that does not bypass local addresses, the
 // AppHost's calls to Aspire's orchestrator on localhost would go to the proxy and time out after two minutes.
@@ -26,6 +30,13 @@ var authorizationDb = postgres.AddDatabase("authorization-db", databaseName: "id
 
 var redis = builder.AddRedis("redis")
     .WithDataVolume("identity-redis-data");
+
+// Test SMTP server. An organization can point its email settings at localhost:1025 (no TLS, no login) and every
+// message, including the password-reset mail Keycloak sends, is visible on http://localhost:8025.
+builder.AddContainer("mailpit", "axllent/mailpit", "v1.21")
+    // isProxied: false publishes the ports directly, so the console's email settings always use localhost:1025.
+    .WithEndpoint(name: "smtp", port: MailpitSmtpPort, targetPort: 1025, isProxied: false)
+    .WithHttpEndpoint(name: "ui", port: MailpitUiPort, targetPort: 8025, isProxied: false);
 
 // Bootstrap admin of the master realm. The password is generated once and persisted
 // in the AppHost user secrets; it is never hardcoded.
@@ -109,7 +120,8 @@ builder.AddProject<Projects.Identity_Admin>("identity-admin")
 
 // Fail at once (not after Aspire's two-minute orchestrator timeout) when another stack holds the fixed ports.
 if (builder.ExecutionContext.IsRunMode)
-    PortPreflight.EnsureFree((5080, "identity-gateway"), (5090, "identity-admin"), (KeycloakPort, "keycloak"));
+    PortPreflight.EnsureFree((5080, "identity-gateway"), (5090, "identity-admin"), (KeycloakPort, "keycloak"),
+        (MailpitSmtpPort, "mailpit-smtp"), (MailpitUiPort, "mailpit-ui"));
 
 builder.Build().Run();
 

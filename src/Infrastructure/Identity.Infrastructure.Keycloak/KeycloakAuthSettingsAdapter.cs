@@ -2,6 +2,7 @@ using System.Text.Json;
 using Identity.Application;
 using Identity.Application.Settings;
 using Identity.Contracts;
+using Identity.Contracts.Mail;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
@@ -117,6 +118,73 @@ public sealed class KeycloakAuthSettingsAdapter(
         loginTheme = s.LoginTheme ?? "",
         defaultLocale = s.DefaultLocale ?? "",
     }, ct);
+
+    // ---------- outgoing mail ----------
+
+    public Task<Result<EmailSettingsDto>> GetEmailAsync(CancellationToken ct) => ReadRealmAsync(ToEmail, ct);
+
+    public async Task<Result> SetEmailAsync(EmailSettingsDto s, CancellationToken ct)
+    {
+        var realm = await _api.GetAsync("", Resource, ct);
+        if (!realm.IsSuccess) return realm.Error!;
+
+        // An empty smtpServer turns mail off; Keycloak keeps the rest of the realm untouched.
+        var server = new Dictionary<string, string>();
+        if (s.Enabled)
+        {
+            server["host"] = s.Host!.Trim();
+            server["port"] = s.Port.ToString();
+            server["from"] = s.From!.Trim();
+            server["fromDisplayName"] = s.FromDisplayName?.Trim() ?? "";
+            server["ssl"] = s.Security == "ssl" ? "true" : "false";
+            server["starttls"] = s.Security == "starttls" ? "true" : "false";
+            server["auth"] = string.IsNullOrWhiteSpace(s.Username) ? "false" : "true";
+            server["user"] = s.Username?.Trim() ?? "";
+            // An empty value or the mask keeps the stored password.
+            server["password"] = string.IsNullOrEmpty(s.Password) || s.Password == Mask
+                ? StoredPassword(realm.Value) ?? ""
+                : s.Password;
+        }
+
+        return await WriteRealmAsync(new { smtpServer = server }, ct);
+    }
+
+    public async Task<Result> TestEmailAsync(EmailSettingsDto s, CancellationToken ct)
+    {
+        var password = s.Password;
+        if (password == Mask)
+        {
+            var realm = await _api.GetAsync("", Resource, ct);
+            if (!realm.IsSuccess) return realm.Error!;
+            password = StoredPassword(realm.Value);
+        }
+
+        var (ok, error) = await SmtpProbe.TestAsync(
+            new SmtpSetup(s.Host, s.Port, s.From, s.Username, password, s.Security), ct);
+        return ok ? Result.Success() : Error.Validation("email.test_failed", error!);
+    }
+
+    private static EmailSettingsDto ToEmail(JsonElement realm)
+    {
+        string? Get(string key) => realm.ValueKind == JsonValueKind.Object && realm.TryGetProperty("smtpServer", out var server) &&
+                                   server.ValueKind == JsonValueKind.Object && server.TryGetProperty(key, out var value) &&
+                                   value.ValueKind == JsonValueKind.String ? value.GetString() : null;
+        var host = Get("host") ?? "";
+        return new EmailSettingsDto(
+            host.Length > 0,
+            host.Length > 0 ? host : null,
+            int.TryParse(Get("port"), out var port) ? port : 587,
+            Get("from"),
+            Get("fromDisplayName"),
+            string.IsNullOrEmpty(Get("user")) ? null : Get("user"),
+            string.IsNullOrEmpty(Get("password")) ? null : Mask,
+            Get("ssl") == "true" ? "ssl" : Get("starttls") == "false" ? "none" : "starttls");
+    }
+
+    private static string? StoredPassword(JsonElement realm) =>
+        realm.ValueKind == JsonValueKind.Object && realm.TryGetProperty("smtpServer", out var server) &&
+        server.ValueKind == JsonValueKind.Object && server.TryGetProperty("password", out var value) &&
+        value.ValueKind == JsonValueKind.String ? value.GetString() : null;
 
     private async Task<Result<T>> ReadRealmAsync<T>(Func<JsonElement, T> map, CancellationToken ct)
     {

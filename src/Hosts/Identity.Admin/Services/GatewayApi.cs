@@ -57,7 +57,18 @@ public sealed class GatewayApi(
     public async Task<T> SendAsync<T>(HttpMethod method, string path, object? body)
     {
         using var response = await SendCoreAsync(method, path, body);
-        return (await response.Content.ReadFromJsonAsync<T>(Json))!;
+        // An empty or unreadable answer becomes a normal API error, so the page reports it instead of failing.
+        try
+        {
+            return await response.Content.ReadFromJsonAsync<T>(Json)
+                   ?? throw new ApiException((int)response.StatusCode, "gateway.empty_response",
+                       "The gateway returned no content.", new Dictionary<string, string[]>());
+        }
+        catch (JsonException ex)
+        {
+            throw new ApiException((int)response.StatusCode, "gateway.invalid_response", ex.Message,
+                new Dictionary<string, string[]>());
+        }
     }
 
     public async Task SendAsync(HttpMethod method, string path, object? body = null)

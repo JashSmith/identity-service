@@ -99,3 +99,19 @@ public sealed record LdapTestRequest(string Mode, string ConnectionUrl, string? 
 
 /// <summary>Outcome of an LDAP synchronization.</summary>
 public sealed record LdapSyncResultDto(int Added, int Updated, int Removed, int Failed, string? Status);
+
+/// <summary>
+/// The realm's outgoing mail server (Keycloak's <c>smtpServer</c>), used for password reset, email verification
+/// and notification mail. <paramref name="Password"/> is write-only: it is returned as "**********", and sending
+/// that value keeps the stored password.
+/// </summary>
+/// <param name="Security">none, starttls or ssl.</param>
+public sealed record EmailSettingsDto(
+    bool Enabled,
+    string? Host,
+    int Port,
+    string? From,
+    string? FromDisplayName,
+    string? Username,
+    string? Password,
+    string Security = "starttls");

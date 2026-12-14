@@ -34,7 +34,7 @@ for pattern in 'Identity\.AppHost' 'Identity\.Gateway' 'Identity\.Admin'; do
 done
 
 # 3. Session containers stay behind when the AppHost is killed; they hold the fixed ports.
-containers="$(docker ps -aq --filter 'name=^keycloak-' 2>/dev/null || true) $(docker ps -aq --filter 'name=^redis-' 2>/dev/null || true)"
+containers="$(docker ps -aq --filter 'name=^keycloak-' 2>/dev/null || true) $(docker ps -aq --filter 'name=^redis-' 2>/dev/null || true) $(docker ps -aq --filter 'name=^mailpit-' 2>/dev/null || true)"
 if [ -n "${containers// /}" ]; then
     info "Removing session containers..."
     # shellcheck disable=SC2086

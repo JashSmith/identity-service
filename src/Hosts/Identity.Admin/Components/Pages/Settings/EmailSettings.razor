@@ -1,0 +1,112 @@
+@inherits ConsolePage
+@* Outgoing mail of the tenant realm: Keycloak sends password reset, email verification and notification mail
+   through this SMTP server. The password is write-only: an empty field keeps the stored one. *@
+
+@if (!loaded && !failed)
+{
+    <RadzenProgressBarCircular ShowValue="false" Mode="ProgressBarMode.Indeterminate" aria-label="در حال بارگذاری" />
+    return;
+}
+
+@if (failed)
+{
+    <EmptyState Icon="mail_off" Title="تنظیمات ایمیل خوانده نشد">
+        <Action><RadzenButton Icon="refresh" Text="تلاش دوباره" Variant="Variant.Outlined" Click="@LoadAsync" /></Action>
+    </EmptyState>
+    return;
+}
+
+<RadzenStack Gap="1rem">
+    <RadzenText TextStyle="TextStyle.Body2" class="rz-m-0">
+        ایمیل بازیابی رمز عبور، تأیید نشانی ایمیل و اعلان‌ها از همین سرور فرستاده می‌شود. رمز عبور سرور هیچ‌گاه نمایش داده نمی‌شود.
+    </RadzenText>
+
+    <RadzenStack Orientation="Orientation.Horizontal" AlignItems="AlignItems.Center" Gap="0.5rem">
+        <RadzenSwitch @bind-Value="form.Enabled" Disabled="@(!CanManage)" Name="email-enabled" />
+        <RadzenLabel Text="ارسال ایمیل فعال است" Component="email-enabled" class="rz-m-0" />
+    </RadzenStack>
+
+    <RadzenRow Gap="1rem">
+        <RadzenColumn Size="12" SizeMD="6"><RadzenFormField Text="آدرس سرور" Style="width: 100%;"><RadzenTextBox @bind-Value="form.Host" Style="direction: ltr;" Placeholder="smtp.example.com" Disabled="@(!CanManage || !form.Enabled)" Name="email-host" /></RadzenFormField></RadzenColumn>
+        <RadzenColumn Size="6" SizeMD="3"><RadzenFormField Text="درگاه" Style="width: 100%;"><RadzenNumeric TValue="int" Min="1" Max="65535" @bind-Value="form.Port" Disabled="@(!CanManage || !form.Enabled)" Name="email-port" /></RadzenFormField></RadzenColumn>
+        <RadzenColumn Size="6" SizeMD="3"><RadzenFormField Text="رمزنگاری" Style="width: 100%;"><RadzenDropDown TValue="string" Data="@SecurityOptions" TextProperty="Text" ValueProperty="Value" @bind-Value="form.Security" Disabled="@(!CanManage || !form.Enabled)" /></RadzenFormField></RadzenColumn>
+        <RadzenColumn Size="12" SizeMD="6"><RadzenFormField Text="نشانی فرستنده" Style="width: 100%;"><RadzenTextBox @bind-Value="form.From" Style="direction: ltr;" Placeholder="no-reply@example.com" Disabled="@(!CanManage || !form.Enabled)" Name="email-from" /></RadzenFormField></RadzenColumn>
+        <RadzenColumn Size="12" SizeMD="6"><RadzenFormField Text="نام نمایشی فرستنده" Style="width: 100%;"><RadzenTextBox @bind-Value="form.FromDisplayName" Disabled="@(!CanManage || !form.Enabled)" /></RadzenFormField></RadzenColumn>
+        <RadzenColumn Size="12" SizeMD="6"><RadzenFormField Text="نام کاربری" Style="width: 100%;"><RadzenTextBox @bind-Value="form.Username" Style="direction: ltr;" Disabled="@(!CanManage || !form.Enabled)" /></RadzenFormField></RadzenColumn>
+        <RadzenColumn Size="12" SizeMD="6"><RadzenFormField Text="رمز عبور (خالی یعنی بدون تغییر)" Style="width: 100%;"><RadzenPassword @bind-Value="form.Password" Style="direction: ltr;" Disabled="@(!CanManage || !form.Enabled)" autocomplete="new-password" /></RadzenFormField></RadzenColumn>
+    </RadzenRow>
+
+    @if (hasStoredPassword)
+    {
+        <RadzenText TextStyle="TextStyle.Caption">رمز ذخیره شده است و نمایش داده نمی‌شود؛ برای تغییر، مقدار تازه بنویسید.</RadzenText>
+    }
+    @if (!form.Enabled)
+    {
+        <RadzenText TextStyle="TextStyle.Caption">با خاموش‌کردن ارسال ایمیل، سامانه دیگر ایمیل نمی‌فرستد و تنظیمات سرور پاک می‌شود.</RadzenText>
+    }
+
+    @if (CanManage)
+    {
+        <RadzenStack Orientation="Orientation.Horizontal" Gap="0.5rem" Wrap="FlexWrap.Wrap">
+            <RadzenButton Text="آزمایش اتصال" Icon="wifi_tethering" ButtonStyle="ButtonStyle.Secondary" Click="@TestAsync" Disabled="@(!form.Enabled || Busy)" Name="email-test" />
+            <RadzenButton Text="ذخیره" Icon="save" Click="@SaveAsync" IsBusy="@Busy" Name="email-save" />
+        </RadzenStack>
+    }
+</RadzenStack>
+
+@code {
+    private const string Path = "api/identity/settings/email";
+    private const string Mask = "**********";
+    private static readonly object[] SecurityOptions =
+    [
+        new { Text = "STARTTLS", Value = "starttls" }, new { Text = "SSL/TLS", Value = "ssl" }, new { Text = "بدون رمزنگاری", Value = "none" },
+    ];
+
+    [Parameter] public bool CanManage { get; set; }
+
+    private sealed class Form
+    {
+        public bool Enabled;
+        public string? Host, From, FromDisplayName, Username, Password;
+        public string Security = "starttls";
+        public int Port = 587;
+    }
+
+    private Form form = new();
+    private bool loaded, failed, hasStoredPassword;
+
+    protected override Task OnInitializedAsync() => LoadAsync();
+
+    private async Task LoadAsync()
+    {
+        failed = !await RunAsync(async () =>
+        {
+            Apply(await Api.GetAsync<EmailSettingsDto>(Path));
+            loaded = true;
+        });
+    }
+
+    private void Apply(EmailSettingsDto value)
+    {
+        hasStoredPassword = value.Password == Mask;
+        form = new Form
+        {
+            Enabled = value.Enabled, Host = value.Host, Port = value.Port, From = value.From,
+            FromDisplayName = value.FromDisplayName, Username = value.Username,
+            Password = hasStoredPassword ? null : value.Password, Security = value.Security,
+        };
+    }
+
+    private EmailSettingsDto ToDto() => new(form.Enabled, form.Host, form.Port, form.From, form.FromDisplayName,
+        form.Username, string.IsNullOrEmpty(form.Password) ? Mask : form.Password, form.Security);
+
+    private async Task SaveAsync()
+    {
+        var saved = await RunAsync(async () => Apply(await Api.SendAsync<EmailSettingsDto>(HttpMethod.Put, Path, ToDto())),
+            "تنظیمات ایمیل ذخیره شد");
+        if (saved) loaded = true;
+    }
+
+    private Task TestAsync() => RunAsync(() => Api.SendAsync(HttpMethod.Post, $"{Path}/test", ToDto()),
+        "اتصال به سرور ایمیل برقرار شد");
+}

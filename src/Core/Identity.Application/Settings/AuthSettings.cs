@@ -25,6 +25,10 @@ public interface IAuthSettingsService
     Task<Result<LoginSettingsDto>> GetLoginAsync(CancellationToken ct);
     Task<Result> SetLoginAsync(LoginSettingsDto settings, CancellationToken ct);
 
+    Task<Result<EmailSettingsDto>> GetEmailAsync(CancellationToken ct);
+    Task<Result> SetEmailAsync(EmailSettingsDto settings, CancellationToken ct);
+    Task<Result> TestEmailAsync(EmailSettingsDto settings, CancellationToken ct);
+
     Task<Result<IReadOnlyCollection<IdentityProviderDto>>> ListIdentityProvidersAsync(CancellationToken ct);
     Task<Result<IdentityProviderDto>> GetIdentityProviderAsync(string alias, CancellationToken ct);
     Task<Result<IdentityProviderDto>> CreateIdentityProviderAsync(IdentityProviderDto provider, CancellationToken ct);
@@ -147,6 +151,19 @@ public sealed class LoginSettingsValidator : AbstractValidator<LoginSettingsDto>
     {
         RuleFor(s => s.LoginTheme).MaximumLength(100);
         RuleFor(s => s.DefaultLocale).Matches("^[a-z]{2}(-[A-Z]{2})?$").When(s => !string.IsNullOrEmpty(s.DefaultLocale));
+    }
+}
+
+public sealed class EmailSettingsValidator : AbstractValidator<EmailSettingsDto>
+{
+    public EmailSettingsValidator()
+    {
+        RuleFor(s => s.Security).Must(v => v is "none" or "starttls" or "ssl").WithMessage("Security is none, starttls or ssl.");
+        RuleFor(s => s.Host).NotEmpty().MaximumLength(200).When(s => s.Enabled);
+        RuleFor(s => s.From).NotEmpty().EmailAddress().MaximumLength(200).When(s => s.Enabled);
+        RuleFor(s => s.Port).InclusiveBetween(1, 65535).When(s => s.Enabled);
+        RuleFor(s => s.FromDisplayName).MaximumLength(100);
+        RuleFor(s => s.Username).MaximumLength(200);
     }
 }
 

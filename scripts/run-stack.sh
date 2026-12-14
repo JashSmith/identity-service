@@ -87,7 +87,7 @@ if [ -n "$busy" ]; then
 fi
 
 # 3. Containers left behind by a killed AppHost are stopped; remove them so the new ones can bind the ports.
-leftovers="$(docker ps -aq --filter 'name=^keycloak-' 2>/dev/null || true) $(docker ps -aq --filter 'name=^redis-' 2>/dev/null || true)"
+leftovers="$(docker ps -aq --filter 'name=^keycloak-' 2>/dev/null || true) $(docker ps -aq --filter 'name=^redis-' 2>/dev/null || true) $(docker ps -aq --filter 'name=^mailpit-' 2>/dev/null || true)"
 if [ -n "${leftovers// /}" ]; then
     info "Removing containers left by an earlier run..."
     # shellcheck disable=SC2086
