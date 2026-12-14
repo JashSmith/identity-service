@@ -1,0 +1,131 @@
+# Base stack: infrastructure (always) + application hosts (dev or prod profile).
+# Usage:
+#   docker compose --profile dev up --build
+#   docker compose --profile prod up -d
+name: identity-service
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-identity}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-identity}
+      POSTGRES_DB: ${POSTGRES_DB:-identity_authorization}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./init-db.sh:/docker-entrypoint-initdb.d/init-db.sh:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-identity} -d ${POSTGRES_DB:-identity_authorization}"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    ports:
+      - "${POSTGRES_PORT:-5432}:5432"
+
+  redis:
+    image: redis:7-alpine
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    ports:
+      - "${REDIS_PORT:-6379}:6379"
+
+  keycloak:
+    image: quay.io/keycloak/keycloak:26.4
+    command: ["start-dev", "--import-realm"]
+    environment:
+      KC_DB: postgres
+      KC_DB_URL: jdbc:postgresql://postgres:5432/keycloak
+      KC_DB_USERNAME: ${POSTGRES_USER:-identity}
+      KC_DB_PASSWORD: ${POSTGRES_PASSWORD:-identity}
+      KEYCLOAK_ADMIN: ${KEYCLOAK_ADMIN:-admin}
+      KEYCLOAK_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD:-admin}
+    volumes:
+      - ./../keycloak/themes:/opt/keycloak/themes:ro
+      - ./../keycloak/extensions/target:/opt/keycloak/providers:ro
+      - ./../keycloak/realms:/opt/keycloak/data/import:ro
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "exec 3<>/dev/tcp/127.0.0.1/9000; echo -e 'GET /health/ready HTTP/1.1\\r\\nHost: localhost\\r\\nConnection: close\\r\\n\\r\\n' >&3; cat <&3 | grep -q '200 OK'"]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+    ports:
+      - "${KEYCLOAK_PORT:-18080}:8080"
+
+  gateway:
+    build:
+      context: ../..
+      dockerfile: deploy/compose/Dockerfile
+      args:
+        PROJECT: src/Hosts/Identity.Gateway
+        ENTRY_ASSEMBLY: Identity.Gateway
+    image: identity-gateway:${IMAGE_TAG:-dev}
+    profiles: ["dev", "prod"]
+    environment:
+      ASPNETCORE_ENVIRONMENT: ${ASPNETCORE_ENVIRONMENT:-Production}
+      Database__ConnectionStrings__postgres: "Host=postgres;Port=5432;Database=identity_authorization;Username=${POSTGRES_USER:-identity};Password=${POSTGRES_PASSWORD:-identity}"
+      Identity__KeycloakAdmin__BaseUrl: http://keycloak:8080
+      Identity__KeycloakAdmin__Username: ${KEYCLOAK_ADMIN:-admin}
+      Identity__KeycloakAdmin__Password: ${KEYCLOAK_ADMIN_PASSWORD:-admin}
+      Identity__Redis__Configuration: redis:6379
+    depends_on:
+      postgres:
+        condition: service_healthy
+      keycloak:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    ports:
+      - "${GATEWAY_PORT:-5080}:8080"
+    restart: unless-stopped
+
+  admin:
+    build:
+      context: ../..
+      dockerfile: deploy/compose/Dockerfile
+      args:
+        PROJECT: src/Hosts/Identity.Admin
+        ENTRY_ASSEMBLY: Identity.Admin
+    image: identity-admin:${IMAGE_TAG:-dev}
+    profiles: ["dev", "prod"]
+    environment:
+      ASPNETCORE_ENVIRONMENT: ${ASPNETCORE_ENVIRONMENT:-Production}
+      Identity__GatewayBaseUrl: http://gateway:8080
+    depends_on:
+      gateway:
+        condition: service_started
+    ports:
+      - "${ADMIN_PORT:-5090}:8080"
+    restart: unless-stopped
+
+  setup:
+    build:
+      context: ../..
+      dockerfile: deploy/compose/Dockerfile
+      args:
+        PROJECT: src/Hosts/Identity.Setup
+        ENTRY_ASSEMBLY: Identity.Setup
+    image: identity-setup:${IMAGE_TAG:-dev}
+    profiles: ["dev", "prod"]
+    environment:
+      ASPNETCORE_ENVIRONMENT: ${ASPNETCORE_ENVIRONMENT:-Production}
+      Database__ConnectionStrings__postgres: "Host=postgres;Port=5432;Database=identity_authorization;Username=${POSTGRES_USER:-identity};Password=${POSTGRES_PASSWORD:-identity}"
+      Identity__KeycloakAdmin__BaseUrl: http://keycloak:8080
+      Identity__KeycloakAdmin__Username: ${KEYCLOAK_ADMIN:-admin}
+      Identity__KeycloakAdmin__Password: ${KEYCLOAK_ADMIN_PASSWORD:-admin}
+    depends_on:
+      postgres:
+        condition: service_healthy
+      keycloak:
+        condition: service_healthy
+    ports:
+      - "${SETUP_PORT:-5091}:8080"
+    restart: unless-stopped
+
+volumes:
+  pgdata:

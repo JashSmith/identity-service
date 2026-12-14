@@ -69,9 +69,8 @@ public sealed class PermissionPolicyProvider(IOptions<AuthorizationOptions> opti
 /// <summary>
 /// Only explicit permissions count. Roles, including Keycloak's realm-admin, are not permissions.
 /// Names are compared exactly (they follow one scheme: <c>{application}:{Module}:{Resource}:{Action}</c>).
-/// A permission claim grants directly. Otherwise the access context answers: with
-/// <c>AddNexidAccessContext</c> and a gateway URL it reads <c>/api/identity/access-context</c> (cached by
-/// the gateway), so tokens carry identity only.
+/// Tokens carry identity only. The access context answers: with <c>AddNexidAccessContext</c> and a
+/// gateway URL it reads <c>/api/identity/access-context</c> (cached by the gateway).
 /// </summary>
 public sealed class PermissionAuthorizationHandler(
     IOptions<PermissionAuthorizationOptions>? options = null,
@@ -85,10 +84,8 @@ public sealed class PermissionAuthorizationHandler(
     protected override async Task HandleRequirementAsync(AuthorizationHandlerContext ctx, PermissionRequirement req)
     {
         var required = PermissionNames.Qualify(_applicationId, req.Permission);
-        var granted = ctx.User.FindAll("permission")
-            .Concat(ctx.User.FindAll("permissions"))
-            .Any(c => string.Equals(c.Value, required, StringComparison.Ordinal));
-        if (!granted) granted = await GrantedByAccessContextAsync(ctx, required);
+        // Permissions no longer travel in tokens: the access context (gateway) is the only source.
+        var granted = await GrantedByAccessContextAsync(ctx, required);
         if (!granted) return;
 
         if (_enforceSchedules)

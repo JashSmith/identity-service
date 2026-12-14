@@ -3,6 +3,8 @@ using Nexid.Identity.Authorization;
 using Nexid.Identity.Authorization.AspNetCore;
 using Identity.Contracts;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Http;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
 
 namespace Identity.Authorization.Tests;
@@ -27,7 +29,12 @@ public class ScheduleEnforcementTests
     {
         var options = Options.Create(new PermissionAuthorizationOptions { ApplicationId = "orders", EnforceSchedules = true });
         var user = new ClaimsPrincipal(new ClaimsIdentity([new Claim("sub", "u1"), new Claim("permissions", permission)], "Bearer"));
-        var context = new AuthorizationHandlerContext([new PermissionRequirement(permission)], user, null);
+        // Tokens no longer carry permission claims: establish the held permission through the access context.
+        var httpContext = new DefaultHttpContext();
+        httpContext.RequestServices = new ServiceCollection()
+            .AddSingleton<ICurrentAccessContext>(new ClaimsPrincipalAccessContext(user))
+            .BuildServiceProvider();
+        var context = new AuthorizationHandlerContext([new PermissionRequirement(permission)], user, httpContext);
         await new PermissionAuthorizationHandler(options, new Schedules(snapshot), new FixedClock(SaturdayMorning)).HandleAsync(context);
         return context.HasSucceeded;
     }

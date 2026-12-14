@@ -5,7 +5,7 @@ using Microsoft.AspNetCore.Authorization;
 
 namespace Identity.Authorization.Tests;
 
-/// <summary>Only explicit permission claims may satisfy a permission policy.</summary>
+/// <summary>Permission claims no longer satisfy a policy; the access context is the only source.</summary>
 public class PermissionHandlerTests
 {
     private static async Task<bool> IsGrantedAsync(string permission, params Claim[] claims)
@@ -22,8 +22,8 @@ public class PermissionHandlerTests
     [Theory]
     [InlineData("permissions")]
     [InlineData("permission")]
-    public async Task Matching_permission_claim_is_granted(string claimType) =>
-        Assert.True(await IsGrantedAsync("orders.read", new Claim(claimType, "orders.read")));
+    public async Task Permission_claim_alone_does_not_grant(string claimType) =>
+        Assert.False(await IsGrantedAsync("orders.read", new Claim(claimType, "orders.read")));
 
     [Fact]
     public async Task Missing_permission_is_denied() =>

@@ -1,5 +1,7 @@
 using System.Linq.Expressions;
 using Identity.Domain.Entities.Access;
+using Identity.Domain.Entities.Devices;
+using Identity.Domain.Entities.Jobs;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Caching.Memory;
 
@@ -83,6 +85,18 @@ public sealed class AuthorizationDbContext : DbContext
 
     /// <summary>Gets the audit records.</summary>
     public DbSet<AccessAuditRecord> AccessAuditRecords => Set<AccessAuditRecord>();
+
+    /// <summary>Gets the job outbox entries.</summary>
+    public DbSet<JobOutboxEntry> JobOutbox => Set<JobOutboxEntry>();
+
+    /// <summary>Gets the organizational units.</summary>
+    public DbSet<Ou> Ous => Set<Ou>();
+
+    /// <summary>Gets the devices.</summary>
+    public DbSet<Device> Devices => Set<Device>();
+
+    /// <summary>Gets the device credentials.</summary>
+    public DbSet<DeviceCredential> DeviceCredentials => Set<DeviceCredential>();
 
     /// <inheritdoc />
     protected override void OnModelCreating(ModelBuilder modelBuilder)
@@ -327,6 +341,63 @@ public sealed class AuthorizationDbContext : DbContext
         audit.Property(x => x.Payload).HasColumnName("payload").HasColumnType("jsonb");
         audit.Property(x => x.CorrelationId).HasColumnName("correlation_id").HasMaxLength(100);
         audit.HasIndex(x => x.OccurredAt).HasDatabaseName("ix_idn_access_audit_occurred_at");
+
+        var job = modelBuilder.Entity<JobOutboxEntry>();
+        job.ToTable("idn_job_outbox");
+        job.HasKey(x => x.Id).HasName("pk_idn_job_outbox");
+        job.Property(x => x.Id).HasColumnName("id");
+        job.Property(x => x.Type).HasColumnName("type").HasMaxLength(200).IsRequired();
+        job.Property(x => x.Payload).HasColumnName("payload").HasColumnType("jsonb").IsRequired();
+        job.Property(x => x.State).HasColumnName("state").HasMaxLength(20).IsRequired();
+        job.Property(x => x.Attempts).HasColumnName("attempts");
+        job.Property(x => x.CreatedAt).HasColumnName("created_at");
+        job.Property(x => x.ScheduledAt).HasColumnName("scheduled_at");
+        job.Property(x => x.StartedAt).HasColumnName("started_at");
+        job.Property(x => x.FinishedAt).HasColumnName("finished_at");
+        job.Property(x => x.LastError).HasColumnName("last_error");
+        job.HasIndex(x => new { x.State, x.ScheduledAt, x.CreatedAt })
+            .HasDatabaseName("ix_idn_job_outbox_state_scheduled");
+
+        var ou = modelBuilder.Entity<Ou>();
+        ou.ToTable("idn_ou");
+        ou.HasKey(x => x.Id).HasName("pk_idn_ou");
+        ou.Property(x => x.Id).HasColumnName("id");
+        ou.Property(x => x.Name).HasColumnName("name").HasMaxLength(150).IsRequired();
+        ou.Property(x => x.ParentId).HasColumnName("parent_id");
+        ou.Property(x => x.ExternalRef).HasColumnName("external_ref").HasMaxLength(500);
+        ou.HasOne(x => x.Parent).WithMany(x => x.Children)
+            .HasForeignKey(x => x.ParentId).OnDelete(DeleteBehavior.Restrict)
+            .HasConstraintName("fk_idn_ou_parent");
+
+        var device = modelBuilder.Entity<Device>();
+        device.ToTable("idn_device");
+        device.HasKey(x => x.Id).HasName("pk_idn_device");
+        device.Property(x => x.Id).HasColumnName("id");
+        device.Property(x => x.Hostname).HasColumnName("hostname").HasMaxLength(255).IsRequired();
+        device.Property(x => x.Os).HasColumnName("os").HasMaxLength(50).IsRequired();
+        device.Property(x => x.OuId).HasColumnName("ou_id");
+        device.Property(x => x.AssignedUserId).HasColumnName("assigned_user_id");
+        device.Property(x => x.State).HasColumnName("state").HasMaxLength(20).IsRequired();
+        device.Property(x => x.LastSeenAt).HasColumnName("last_seen_at");
+        device.Property(x => x.AgentVersion).HasColumnName("agent_version").HasMaxLength(50);
+        device.Property(x => x.Fingerprint).HasColumnName("fingerprint").HasMaxLength(256);
+        device.HasOne(x => x.Ou).WithMany()
+            .HasForeignKey(x => x.OuId).OnDelete(DeleteBehavior.SetNull)
+            .HasConstraintName("fk_idn_device_ou");
+
+        var cred = modelBuilder.Entity<DeviceCredential>();
+        cred.ToTable("idn_device_credential");
+        cred.HasKey(x => x.Id).HasName("pk_idn_device_credential");
+        cred.Property(x => x.Id).HasColumnName("id");
+        cred.Property(x => x.DeviceId).HasColumnName("device_id");
+        cred.Property(x => x.Kind).HasColumnName("kind").HasMaxLength(20).IsRequired();
+        cred.Property(x => x.Thumbprint).HasColumnName("thumbprint").HasMaxLength(256).IsRequired();
+        cred.Property(x => x.IssuedAt).HasColumnName("issued_at");
+        cred.Property(x => x.ExpiresAt).HasColumnName("expires_at");
+        cred.Property(x => x.RevokedAt).HasColumnName("revoked_at");
+        cred.HasOne(x => x.Device).WithMany(x => x.Credentials)
+            .HasForeignKey(x => x.DeviceId).OnDelete(DeleteBehavior.Cascade)
+            .HasConstraintName("fk_idn_device_credential_device");
 
         // Shared audit columns for every AuditableEntity-derived table.
         foreach (var entity in modelBuilder.Model.GetEntityTypes()
