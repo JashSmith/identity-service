@@ -1,5 +1,6 @@
 using System.Linq.Expressions;
 using Identity.Domain.Entities.Access;
+using Identity.Domain.Entities.Ad;
 using Identity.Domain.Entities.Devices;
 using PolicyEntity = Identity.Domain.Entities.Policy.Policy;
 using PolicyDecisionLogEntity = Identity.Domain.Entities.Policy.PolicyDecisionLog;
@@ -101,6 +102,12 @@ public sealed class AuthorizationDbContext : DbContext
 
     /// <summary>Gets the device credentials.</summary>
     public DbSet<DeviceCredential> DeviceCredentials => Set<DeviceCredential>();
+
+    /// <summary>Gets the AD connections.</summary>
+    public DbSet<AdConnection> AdConnections => Set<AdConnection>();
+
+    /// <summary>Gets the AD sync runs.</summary>
+    public DbSet<AdSyncRun> AdSyncRuns => Set<AdSyncRun>();
 
     /// <summary>Gets the policies.</summary>
     public DbSet<PolicyEntity> Policies => Set<PolicyEntity>();
@@ -481,6 +488,32 @@ public sealed class AuthorizationDbContext : DbContext
         cs.HasOne(x => x.Policy).WithMany()
             .HasForeignKey(x => x.PolicyId).OnDelete(DeleteBehavior.SetNull)
             .HasConstraintName("fk_idn_compliance_state_policy");
+
+        var adConn = modelBuilder.Entity<AdConnection>();
+        adConn.ToTable("idn_ad_connection");
+        adConn.HasKey(x => x.Id).HasName("pk_idn_ad_connection");
+        adConn.Property(x => x.Id).HasColumnName("id");
+        adConn.Property(x => x.Name).HasColumnName("name").HasMaxLength(200).IsRequired();
+        adConn.Property(x => x.Host).HasColumnName("host").HasMaxLength(255).IsRequired();
+        adConn.Property(x => x.Port).HasColumnName("port");
+        adConn.Property(x => x.BaseDn).HasColumnName("base_dn").HasMaxLength(500).IsRequired();
+        adConn.Property(x => x.BindDn).HasColumnName("bind_dn").HasMaxLength(500).IsRequired();
+        adConn.Property(x => x.BindPasswordRef).HasColumnName("bind_password_ref").HasMaxLength(300);
+        adConn.Property(x => x.UseLdaps).HasColumnName("use_ldaps");
+
+        var adRun = modelBuilder.Entity<AdSyncRun>();
+        adRun.ToTable("idn_ad_sync_run");
+        adRun.HasKey(x => x.Id).HasName("pk_idn_ad_sync_run");
+        adRun.Property(x => x.Id).HasColumnName("id");
+        adRun.Property(x => x.ConnectionId).HasColumnName("connection_id");
+        adRun.Property(x => x.StartedAt).HasColumnName("started_at");
+        adRun.Property(x => x.FinishedAt).HasColumnName("finished_at");
+        adRun.Property(x => x.Status).HasColumnName("status").HasMaxLength(20).IsRequired();
+        adRun.Property(x => x.UsersSynced).HasColumnName("users_synced");
+        adRun.Property(x => x.Error).HasColumnName("error").HasColumnType("text");
+        adRun.HasOne<AdConnection>().WithMany()
+            .HasForeignKey(x => x.ConnectionId).OnDelete(DeleteBehavior.Cascade)
+            .HasConstraintName("fk_idn_ad_sync_run_connection");
 
         // Shared audit columns for every AuditableEntity-derived table.
         foreach (var entity in modelBuilder.Model.GetEntityTypes()
