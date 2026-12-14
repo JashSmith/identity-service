@@ -16,12 +16,19 @@ Consumer services use the `Avash.Identity.*` packages (bearer authentication for
 access context, permission discovery/registration).
 
 ## Binding architecture decisions (owner, 2026-10-30)
-- **Keycloak is the only data store.** The gateway owns no database. Everything (applications,
-  permissions, roles, scopes, schedules, settings) is stored as Keycloak entities and attributes.
-  Redis is a cache only. Do not add EF Core, SQLite or any gateway-owned DB.
+- **Keycloak is the only identity data store.** The gateway keeps no identity data of its own.
+  Users, credentials, sessions, tokens, MFA and federation live in Keycloak. Authorization data
+  (applications, permissions, roles, groups, claims, scopes) lives in this service's PostgreSQL
+  database (`idn_` tables, see `docs/plan-authorization-refactor.md`). Redis is a cache only.
+  **Scope of this rule (owner, 2026-12-14):** it covers identity data only. Control-plane data —
+  devices, organizational units, policies, deployment jobs and device telemetry — belongs in the
+  same PostgreSQL database. Users and sessions never move out of Keycloak. See
+  `docs/plan-endpoint-control-plane.md`.
 - Signing keys are managed inside Keycloak. There is no key-management module and no Vault.
 - Keycloak's database is **PostgreSQL**.
-- Local orchestration is **.NET Aspire** (`src/Hosts/Identity.AppHost`). There is no docker-compose.
+- Local orchestration is **.NET Aspire** (`src/Hosts/Identity.AppHost`). There is no docker-compose
+  today; Docker Compose (dev/prod split) becomes the base deployment standard in Phase 0 of
+  `docs/plan-endpoint-control-plane.md` and does not replace Aspire for local runs.
 - Admin UI: **Radzen Blazor**, Persian RTL. Build each feature's page in the same phase as its API.
 - Multi-tenant enterprise target: **one Keycloak realm per tenant (organization)**; very large
   tenants may get a dedicated Keycloak cluster. Design every Keycloak call to be tenant (realm) aware.
