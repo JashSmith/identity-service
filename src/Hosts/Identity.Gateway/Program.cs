@@ -275,6 +275,7 @@ app.MapSms();
 app.MapSmsLogin();
 app.MapDevices();
 app.MapEvents();
+app.MapPolicy();
 app.MapGet("/api/identity/tenants", (Identity.Gateway.Tenancy.TenantRegistry tenants) =>
         Results.Ok(tenants.All.Select(tenants.ToDto).ToArray()))
     .RequireAuthorization(IamPermissions.SystemRead).WithTags("Tenants").WithName("ListTenants")

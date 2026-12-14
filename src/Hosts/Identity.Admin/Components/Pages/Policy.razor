@@ -1,0 +1,52 @@
+@page "/policy"
+@inherits ConsolePage
+
+<PageTitle>سیاست‌ها | کنسول مدیریت هویت</PageTitle>
+
+<PageHeader Title="سیاست‌ها" Icon="policy">
+    <Description>سیاست‌های سخت‌افزاری، دسترسی و شبکه. تصمیم‌گیری با IPolicyEvaluator در درگاه انجام می‌شود.</Description>
+</PageHeader>
+
+@if (items is null)
+{
+    <RadzenProgressBarCircular ShowValue="false" Mode="ProgressBarMode.Indeterminate" aria-label="در حال بارگذاری" />
+}
+else
+{
+    <RadzenStack Gap="1rem">
+        @if (canManage)
+        {
+            <RadzenButton Text="سیاست جدید" Icon="add" Click="@ShowCreate" />
+        }
+        <RadzenDataGrid Data="@items" TItem="PolicyRow" AllowPaging="true" PageSize="20">
+            <Columns>
+                <RadzenDataGridColumn TItem="PolicyRow" Property="Name" Title="نام" />
+                <RadzenDataGridColumn TItem="PolicyRow" Property="Kind" Title="نوع" />
+                <RadzenDataGridColumn TItem="PolicyRow" Property="Effect" Title="اثر" />
+                <RadzenDataGridColumn TItem="PolicyRow" Property="Priority" Title="اولویت" />
+                <RadzenDataGridColumn TItem="PolicyRow" Property="Schedule" Title="زمان‌بندی" />
+            </Columns>
+        </RadzenDataGrid>
+    </RadzenStack>
+}
+
+@code {
+    private sealed record PolicyRow(Guid Id, string? Name, string Kind, string Effect, int Priority, string? Schedule);
+
+    private List<PolicyRow>? items;
+    private bool canManage;
+
+    protected override async Task OnInitializedAsync()
+    {
+        canManage = await Can(Permissions.SettingsManage);
+        await LoadAsync();
+    }
+
+    private async Task LoadAsync()
+    {
+        var list = await Api.GetAsync<List<PolicyRow>>("api/identity/policy");
+        items = list ?? new();
+    }
+
+    private Task ShowCreate() => Task.CompletedTask;
+}
