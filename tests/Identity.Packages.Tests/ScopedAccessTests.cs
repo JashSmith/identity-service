@@ -1,6 +1,6 @@
 using System.Net.Http;
 using System.Security.Claims;
-using Avash.Identity.Authorization;
+using Nexid.Identity.Authorization;
 using Identity.Application;
 using Identity.Contracts;
 using Microsoft.AspNetCore.Http;

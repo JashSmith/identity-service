@@ -7,7 +7,7 @@ namespace Identity.Infrastructure.Keycloak;
 
 /// <summary>
 /// Login pages of applications, on the Keycloak client: <c>login_theme</c>, the <c>iam.login.*</c> branding attributes
-/// (read by keycloak/themes/avash/login/footer.ftl) and <c>directAccessGrantsEnabled</c> for embedded login.
+/// (read by keycloak/themes/nexid/login/footer.ftl) and <c>directAccessGrantsEnabled</c> for embedded login.
 /// Installed themes come from <c>GET /admin/serverinfo</c>.
 /// </summary>
 public sealed partial class KeycloakApplicationCatalog : IApplicationLoginPages

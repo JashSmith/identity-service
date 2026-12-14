@@ -35,8 +35,8 @@
 | ‏`src/Core` | ‏`Identity.Application` | منطق کاربرد: هماهنگ‌سازی کاربر و نقش، تفویض، محدوده، برنامه زمانی، ممیزی، صفحه ورود |
 | ‏`src/Core` | ‏`Identity.Contracts` | ‏DTOهای مشترک بین درگاه، کنسول و سرویس‌ها |
 | ‏`src/Infrastructure` | ‏`Identity.Infrastructure.Keycloak` | آداپترهای Admin API کلیدکول |
-| ‏`src/Packages` | ‏`Avash.Identity.*` | بسته‌های سرویس‌ها: احراز هویت (Bearer و ورود یکپارچه وب)، مجوز، زمینه دسترسی، ثبت دسترسی‌ها، برنامه زمانی |
-| ‏`keycloak` | ‏`realms`، ‏`themes`، ‏`extensions` | ‏Import سازمان‌ها، قالب فارسی `avash`، افزونه Java برنامه زمانی |
+| ‏`src/Packages` | ‏`Nexid.Identity.*` | بسته‌های سرویس‌ها: احراز هویت (Bearer و ورود یکپارچه وب)، مجوز، زمینه دسترسی، ثبت دسترسی‌ها، برنامه زمانی |
+| ‏`keycloak` | ‏`realms`، ‏`themes`، ‏`extensions` | ‏Import سازمان‌ها، قالب فارسی `nexid`، افزونه Java برنامه زمانی |
 
 وابستگی‌ها از بیرون به داخل است: Gateway به Application و Infrastructure، و Application فقط به Domain و Contracts وابسته است. تست‌های معماری این قاعده را بررسی می‌کنند.
 
@@ -48,8 +48,8 @@
 | اپلیکیشن | ‏Client | ویژگی‌های `iam.application`، ‏`iam.display_name`، ‏`iam.kind` و صفحه ورود در `login_theme` |
 | دسترسی | ‏Client Role | نام `Module:Resource:Action`؛ در توکن به شکل `App:Module:Resource:Action`؛ منبع ثبت و منسوخ‌بودن در ویژگی‌ها |
 | نقش سازمانی | ‏Group | دسترسی‌ها با Role Mapping؛ محدوده‌های الزامی در `iam.required_scopes` و مجاز در `authz.allowed-scopes` |
-| کلید محدوده | ویژگی‌های گروه `iam-scope-registry` | تعریف کلید، والد و فهرست مقادیر مجاز |
-| محدوده کاربر | ویژگی‌های کاربر `authz.scope.<key>` | در توکن به‌صورت تودرتو: `authz.scope.region` |
+| کلید محدوده | `idn_scope_definition` و `idn_scope_value` | تعریف کلید، والد و فهرست مقادیر مجاز |
+| محدوده کاربر | `idn_user_scope_value` و `idn_group_scope_value` | در توکن به‌صورت تودرتو: `authz.scope.region` |
 | برنامه زمانی | ویژگی `access.schedule` | روی Realm، ‏Group، ‏Client Role یا کاربر |
 | مدیر ارشد | گروه `super-admins` | همیشه وجود دارد و همه دسترسی‌های اپلیکیشن‌ها را دارد |
 
@@ -108,8 +108,8 @@ erDiagram
 اعمال برنامه در این جاها انجام می‌شود:
 
 1. ورود و تمدید توکن در درگاه؛ خارج از برنامه، نشست تازه Keycloak هم بسته می‌شود.
-2. صفحه ورود خود Keycloak (ورود SSO اپلیکیشن‌ها و کنسول): افزونه `avash-access-schedule` در `keycloak/extensions` بعد از فرم نام کاربری و رمز و ورود دومرحله‌ای اجرا می‌شود و خارج از برنامه پیام فارسی نشان می‌دهد. ‏Bootstrap درگاه جریان `browser` را به `avash-browser` کپی می‌کند، افزونه را به آن اضافه می‌کند و آن را جریان ورود Realm قرار می‌دهد. اگر مدیر Realm جریان اختصاصی دیگری انتخاب کرده باشد، درگاه به آن دست نمی‌زند.
-3. سرویس‌هایی که `AddAvashAccessSchedules` را فراخوانی کرده‌اند، هر دسترسی را با برنامه مؤثر آن بررسی می‌کنند. اگر برنامه خوانده نشود، دسترسی رد می‌شود.
+2. صفحه ورود خود Keycloak (ورود SSO اپلیکیشن‌ها و کنسول): افزونه `nexid-access-schedule` در `keycloak/extensions` بعد از فرم نام کاربری و رمز و ورود دومرحله‌ای اجرا می‌شود و خارج از برنامه پیام فارسی نشان می‌دهد. ‏Bootstrap درگاه جریان `browser` را به `nexid-browser` کپی می‌کند، افزونه را به آن اضافه می‌کند و آن را جریان ورود Realm قرار می‌دهد. اگر مدیر Realm جریان اختصاصی دیگری انتخاب کرده باشد، درگاه به آن دست نمی‌زند.
+3. سرویس‌هایی که `AddNexidAccessSchedules` را فراخوانی کرده‌اند، هر دسترسی را با برنامه مؤثر آن بررسی می‌کنند. اگر برنامه خوانده نشود، دسترسی رد می‌شود.
 4. کنسول برنامه مؤثر هر کاربر را نمایش می‌دهد.
 
 نکته‌ها:
@@ -161,7 +161,7 @@ sequenceDiagram
     G-->>S: نتیجه همگام‌سازی
 ```
 
-ورود یکپارچه یک وب‌اپلیکیشن (بسته `AddAvashWebSso`):
+ورود یکپارچه یک وب‌اپلیکیشن (بسته `AddNexidWebSso`):
 
 ```mermaid
 sequenceDiagram

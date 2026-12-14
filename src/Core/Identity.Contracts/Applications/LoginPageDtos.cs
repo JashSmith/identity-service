@@ -4,7 +4,7 @@ namespace Identity.Contracts;
 /// How users of an application sign in.
 /// <list type="bullet">
 /// <item><c>inherit</c>: the organisation's central login page (realm theme), shared by every application.</item>
-/// <item><c>branded</c>: the central login page with the application's own logo, colour and texts (theme "avash").</item>
+/// <item><c>branded</c>: the central login page with the application's own logo, colour and texts (theme "nexid").</item>
 /// <item><c>theme</c>: a fully custom Keycloak login theme installed on the server.</item>
 /// <item><c>embedded</c>: the application shows its own form and calls the gateway's direct login API (no SSO).</item>
 /// </list>

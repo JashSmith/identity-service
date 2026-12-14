@@ -11,9 +11,9 @@ public sealed class TenancyTests
     {
         var values = new Dictionary<string, string?>
         {
-            ["Identity:Authority"] = "http://kc:8080/realms/avash",
+            ["Identity:Authority"] = "http://kc:8080/realms/nexid",
             ["Identity:KeycloakAdmin:BaseUrl"] = "http://kc-internal:8080",
-            ["Identity:KeycloakAdmin:Realm"] = "avash",
+            ["Identity:KeycloakAdmin:Realm"] = "nexid",
             ["Identity:KeycloakAdmin:AdminClientSecret"] = "a",
             ["Identity:Keycloak:ClientSecret"] = "c",
         };
@@ -26,8 +26,8 @@ public sealed class TenancyTests
     {
         var registry = Registry();
 
-        Assert.Equal("avash", registry.Default.Id);
-        Assert.Equal("http://kc:8080/realms/avash", registry.Issuer(registry.Default));
+        Assert.Equal("nexid", registry.Default.Id);
+        Assert.Equal("http://kc:8080/realms/nexid", registry.Issuer(registry.Default));
         Assert.Equal("http://kc-internal:8080", registry.KeycloakOptions(registry.Default).BaseUrl);
     }
 
@@ -49,14 +49,14 @@ public sealed class TenancyTests
     [Fact]
     public void Duplicate_or_incomplete_tenants_fail_at_startup()
     {
-        Assert.Throws<InvalidOperationException>(() => Registry(("Identity:Tenants:0:Id", "avash"), ("Identity:Tenants:0:Realm", "x")));
+        Assert.Throws<InvalidOperationException>(() => Registry(("Identity:Tenants:0:Id", "nexid"), ("Identity:Tenants:0:Realm", "x")));
         Assert.Throws<InvalidOperationException>(() => Registry(("Identity:Tenants:0:Id", "branch-north")));
     }
 
     [Fact]
     public async Task The_ambient_tenant_flows_through_async_calls_and_is_restored()
     {
-        var fallback = new KeycloakOptions { Realm = "avash" };
+        var fallback = new KeycloakOptions { Realm = "nexid" };
         string? inner = null;
 
         using (KeycloakTenant.Use(new KeycloakOptions { Realm = "branch-north" }))
@@ -65,6 +65,6 @@ public sealed class TenancyTests
         }
 
         Assert.Equal("branch-north", inner);
-        Assert.Equal("avash", KeycloakTenant.Resolve(fallback).Realm);
+        Assert.Equal("nexid", KeycloakTenant.Resolve(fallback).Realm);
     }
 }

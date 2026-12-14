@@ -1,0 +1,60 @@
+@page "/claims"
+@inherits ConsolePage
+
+<PageTitle>ویژگی‌ها | کنسول مدیریت هویت</PageTitle>
+
+<PageHeader Title="ویژگی‌های دسترسی" Icon="sell">
+    <Description>ویژگی‌ها (Claim) داده‌های اضافی دسترسی هستند که به کاربر یا نقش می‌چسبند، مثل رده شغلی یا نوع قرارداد. تعریف و مقدارها در دیتابیس این سرویس نگهداری می‌شوند.</Description>
+    <Actions>
+        @if (canManage)
+        {
+            <RadzenButton Icon="add" Text="ویژگی جدید" Click="@(() => CreateAsync())" />
+        }
+    </Actions>
+</PageHeader>
+
+<RadzenDataGrid TItem="ClaimView" Data="@claims" IsLoading="@Busy" AllowSorting="true" EmptyText="ویژگی‌ای تعریف نشده است">
+    <Columns>
+        <RadzenDataGridColumn Property="Key" Title="کلید"><Template Context="c"><span class="ltr">@c.Key</span></Template></RadzenDataGridColumn>
+        <RadzenDataGridColumn Property="ValueType" Title="نوع مقدار" Width="130px" />
+        <RadzenDataGridColumn Property="Description" Title="توضیح" />
+        <RadzenDataGridColumn Title="وضعیت" Width="110px">
+            <Template Context="c"><RadzenBadge BadgeStyle="@(c.IsActive ? BadgeStyle.Success : BadgeStyle.Light)" Text="@(c.IsActive ? "فعال" : "غیرفعال")" /></Template>
+        </RadzenDataGridColumn>
+        <RadzenDataGridColumn Title="" Width="90px" Sortable="false">
+            <Template Context="c">
+                @if (canManage)
+                {
+                    <RadzenButton Icon="delete" Size="ButtonSize.Small" Variant="Variant.Text" ButtonStyle="ButtonStyle.Danger" Click="@(() => DeleteAsync(c))" title="حذف" />
+                }
+            </Template>
+        </RadzenDataGridColumn>
+    </Columns>
+</RadzenDataGrid>
+
+@code {
+    private List<ClaimView> claims = [];
+    private bool canManage;
+
+    protected override async Task OnInitializedAsync()
+    {
+        canManage = await Can(Permissions.ApplicationsManage);
+        await LoadAsync();
+    }
+
+    private Task LoadAsync() => RunAsync(async () => claims = await Api.GetAsync<List<ClaimView>>("api/identity/claims"));
+
+    private async Task CreateAsync()
+    {
+        var saved = await Dialogs.OpenAsync<ClaimDialog>("ویژگی جدید", new Dictionary<string, object?>(),
+            new DialogOptions { Width = "480px" });
+        if (saved is not null) await LoadAsync();
+    }
+
+    private async Task DeleteAsync(ClaimView claim)
+    {
+        if (!await ConfirmAsync($"ویژگی «{claim.Key}» با همه مقدارهایش حذف شود؟")) return;
+        if (await RunAsync(() => Api.SendAsync(HttpMethod.Delete, $"api/identity/claims/{claim.Id}"), "ویژگی حذف شد"))
+            await LoadAsync();
+    }
+}

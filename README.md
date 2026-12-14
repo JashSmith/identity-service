@@ -1,6 +1,6 @@
-# درگاه هویت آوش (Identity Gateway)
+# درگاه هویت نکسید (Identity Gateway)
 
-درگاه هویت آوش یک لایه .NET بدون پایگاه داده روی Keycloak است. Keycloak را از دید کاربران و مدیران پنهان می‌کند، ولی بیشتر امکاناتش را از طریق APIهای یکپارچه و یک کنسول مدیریت فارسی در اختیار سازمان می‌گذارد.
+درگاه هویت نکسید یک لایه .NET بدون پایگاه داده روی Keycloak است. Keycloak را از دید کاربران و مدیران پنهان می‌کند، ولی بیشتر امکاناتش را از طریق APIهای یکپارچه و یک کنسول مدیریت فارسی در اختیار سازمان می‌گذارد.
 
 - [معرفی](#معرفی)
 - [قابلیت‌ها](#قابلیتها)
@@ -37,7 +37,7 @@
 | چرخه کاربر | ایجاد، ویرایش، رمز عبور، رفع قفل، حذف رمز یک‌بارمصرف، اقدامات الزامی، نشست‌ها. |
 | تنظیمات احراز هویت | عمر توکن و نشست، سیاست رمز عبور، قفل حساب، ورود دومرحله‌ای، صفحه ورود فارسی، سرویس‌های ورود خارجی، LDAP و Active Directory. |
 | چندسازمانی | هر سازمان یک Realm جدا در Keycloak است. توکن هر سازمان فقط برای همان سازمان معتبر است. |
-| ورود یکپارچه برای همه پروژه‌ها | بسته `AddAvashWebSso` برای وب‌اپلیکیشن‌های .NET، توکن Bearer برای APIها و تنظیمات استاندارد OIDC برای هر زبان دیگر؛ با خروج یکپارچه. |
+| ورود یکپارچه برای همه پروژه‌ها | بسته `AddNexidWebSso` برای وب‌اپلیکیشن‌های .NET، توکن Bearer برای APIها و تنظیمات استاندارد OIDC برای هر زبان دیگر؛ با خروج یکپارچه. |
 | صفحه ورود هر اپلیکیشن | ورود مرکزی، ورود مرکزی با لوگو و رنگ خود اپلیکیشن، قالب کاملاً اختصاصی، یا فرم ورود داخل اپلیکیشن. |
 | پیامک | لایه مشترک ارسال پیامک با کاوه‌نگار و حالت آزمایشی؛ انتخاب سرویس و تنظیم آن برای هر سازمان در کنسول؛ افزودن سرویس تازه با یک کلاس. |
 | ورود با پیامک | ورود بدون رمز با شماره موبایل و کد، یا کد پیامکی به‌عنوان عامل دوم؛ روی صفحه ورود همه اپلیکیشن‌ها و در API ورود، قابل انتخاب برای هر سازمان. |
@@ -50,8 +50,8 @@
 flowchart LR
     Admin[مدیر] -->|OIDC + PKCE| Console[کنسول مدیریت<br/>Identity.Admin]
     Console -->|REST + Bearer| Gateway[درگاه هویت<br/>Identity.Gateway]
-    Service[سرویس‌های سازمان<br/>Avash.Identity.*] -->|ثبت دسترسی، برنامه زمانی| Gateway
-    Web[وب‌اپلیکیشن‌ها<br/>AddAvashWebSso] -->|discovery| Gateway
+    Service[سرویس‌های سازمان<br/>Nexid.Identity.*] -->|ثبت دسترسی، برنامه زمانی| Gateway
+    Web[وب‌اپلیکیشن‌ها<br/>AddNexidWebSso] -->|discovery| Gateway
     Web -->|ورود یکپارچه| Keycloak
     User[کاربر] -->|ورود| Gateway
     Gateway -->|Admin REST API| Keycloak[(Keycloak<br/>یک Realm برای هر سازمان)]
@@ -77,7 +77,7 @@ dotnet run --project src/Hosts/Identity.AppHost --launch-profile http
 | ‏Keycloak | `https://localhost:18080` |
 | داشبورد Aspire | `http://localhost:15140` |
 
-کاربر پیش‌فرض محیط توسعه `admin` با رمز `admin` در سازمان `avash` (آوش) است. راهنمای کامل اجرا در [راهنمای اجرا](docs/running.md) است.
+کاربر پیش‌فرض محیط توسعه `admin` با رمز `admin` در سازمان `nexid` (نکسید) است. راهنمای کامل اجرا در [راهنمای اجرا](docs/running.md) است.
 
 ## کنسول مدیریت
 
@@ -90,27 +90,29 @@ dotnet run --project src/Hosts/Identity.AppHost --launch-profile http
 یک وب‌اپلیکیشن با یک خط به ورود یکپارچه سازمان وصل می‌شود:
 
 ```csharp
-builder.Services.AddAvashWebSso(o =>
+builder.Services.AddNexidWebSso(o =>
 {
     o.Authority = "http://localhost:5080";          // درگاه، نه Keycloak
     o.ClientId = "crm";
     o.ClientSecret = builder.Configuration["Identity:ClientSecret"]!;
 });
-builder.Services.AddAvashAuthorization(o => o.ApplicationId = "crm");
+builder.Services.AddNexidAuthorization(o => o.ApplicationId = "crm");
+builder.Services.AddNexidAccessContext(o => o.GatewayBaseUrl = "http://localhost:5080");
 // ...
-app.MapAvashSso();
+app.MapNexidSso();
 ```
 
 یک API با توکن Bearer:
 
 ```csharp
-builder.Services.AddAvashAuthentication(o =>
+builder.Services.AddNexidAuthentication(o =>
 {
     o.Authority = "http://localhost:5080";          // درگاه، نه Keycloak
     o.AcceptIssuerFromDiscovery = true;
 });
-builder.Services.AddAvashAuthorization(o => o.ApplicationId = "order-service");
-builder.Services.AddAvashAccessSchedules(o => o.GatewayBaseUrl = "http://localhost:5080");
+builder.Services.AddNexidAuthorization(o => o.ApplicationId = "order-service");
+builder.Services.AddNexidAccessContext(o => o.GatewayBaseUrl = "http://localhost:5080");
+builder.Services.AddNexidAccessSchedules(o => o.GatewayBaseUrl = "http://localhost:5080");
 builder.Services.AddPermissionRegistration(o =>
 {
     o.IdentityServer = new Uri("http://localhost:5080");

@@ -1,8 +1,8 @@
-// Light / dark / system appearance. The server renders <html data-theme> from the "avash-theme" cookie, so the
+// Light / dark / system appearance. The server renders <html data-theme> from the "nexid-theme" cookie, so the
 // first paint is already right; this script only switches it. Any element with data-theme-option="light|dark|system"
 // is a switch, on static pages and interactive components alike (no Blazor interop needed).
 (() => {
-    const cookie = "avash-theme";
+    const cookie = "nexid-theme";
     const modes = ["light", "dark", "system"];
     const root = document.documentElement;
 
@@ -40,6 +40,6 @@
 
     // Interactive components render their switches after this script ran.
     new MutationObserver(sync).observe(root, { childList: true, subtree: true });
-    window.avashTheme = { set, current };
+    window.nexidTheme = { set, current };
     sync();
 })();

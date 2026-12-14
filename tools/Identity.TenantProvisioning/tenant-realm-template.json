@@ -206,7 +206,7 @@
       "username": "service-account-identity-gateway-admin",
       "enabled": true,
       "serviceAccountClientId": "identity-gateway-admin",
-      "email": "service-account-identity-gateway-admin@avash.local",
+      "email": "service-account-identity-gateway-admin@nexid.local",
       "emailVerified": true,
       "clientRoles": {
         "realm-management": [
@@ -236,7 +236,7 @@
       "groups": [
         "super-admins"
       ],
-      "email": "admin@avash.local",
+      "email": "admin@nexid.local",
       "requiredActions": []
     }
   ],
@@ -246,7 +246,7 @@
     "en"
   ],
   "defaultLocale": "fa",
-  "loginTheme": "avash",
+  "loginTheme": "nexid",
   "eventsEnabled": true,
   "eventsExpiration": 2592000,
   "adminEventsEnabled": true,

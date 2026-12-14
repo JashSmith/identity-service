@@ -6,7 +6,7 @@ namespace Identity.Application.Permissions;
 
 /// <summary>
 /// Per-application login pages, stored on the application's Keycloak client: the <c>login_theme</c> attribute,
-/// the <c>iam.login.*</c> attributes read by the Avash theme, and <c>directAccessGrantsEnabled</c> for embedded login.
+/// the <c>iam.login.*</c> attributes read by the Nexid theme, and <c>directAccessGrantsEnabled</c> for embedded login.
 /// Errors: application.*, login_page.* or a Keycloak availability error.
 /// </summary>
 public interface IApplicationLoginPages
@@ -16,11 +16,11 @@ public interface IApplicationLoginPages
     Task<Result<LoginThemesDto>> ListLoginThemesAsync(CancellationToken ct);
 }
 
-/// <summary>Client attribute names shared by the gateway and the Avash Keycloak theme (keycloak/themes/avash).</summary>
+/// <summary>Client attribute names shared by the gateway and the Nexid Keycloak theme (keycloak/themes/nexid).</summary>
 public static class LoginPageAttributes
 {
     /// <summary>The installed theme that understands the branding attributes.</summary>
-    public const string BrandedTheme = "avash";
+    public const string BrandedTheme = "nexid";
 
     public const string Mode = "iam.login.mode";
     public const string Title = "iam.login.title";

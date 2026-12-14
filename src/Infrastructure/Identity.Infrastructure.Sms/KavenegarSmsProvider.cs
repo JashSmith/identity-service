@@ -124,5 +124,5 @@ public sealed class KavenegarSmsProvider(IHttpClientFactory httpFactory, ILogger
 public static class SmsHttp
 {
     /// <summary>Set on requests whose URL carries a secret; Identity.ServiceDefaults keeps them out of traces.</summary>
-    public static readonly HttpRequestOptionsKey<bool> SuppressTelemetry = new("Avash.SuppressTelemetry");
+    public static readonly HttpRequestOptionsKey<bool> SuppressTelemetry = new("Nexid.SuppressTelemetry");
 }

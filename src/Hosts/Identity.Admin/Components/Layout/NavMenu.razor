@@ -1,10 +1,11 @@
+@inject Identity.Admin.Services.ConsoleAccess Access
 @* Sections grouped by task. Each link shows only for administrators who may read it (identity-gateway:* permissions). *@
 <AuthorizeView>
     <Authorized>
         <nav class="av-nav" aria-label="منوی اصلی">
             @foreach (var group in Groups)
             {
-                var items = group.Items.Where(i => i.Permission is null || context.User.Has(i.Permission)).ToArray();
+                var items = group.Items.Where(i => i.Permission is null || Granted.Contains(i.Permission)).ToArray();
                 if (items.Length == 0) continue;
                 <div class="av-nav__group">
                     @if (group.Title is not null)
@@ -28,6 +29,11 @@
     private sealed record MenuItem(string Text, string Icon, string Path, string? Permission);
     private sealed record MenuGroup(string? Title, MenuItem[] Items);
 
+    /// <summary>The administrator's permissions, read from the gateway's access context.</summary>
+    private IReadOnlySet<string> Granted { get; set; } = new HashSet<string>(StringComparer.Ordinal);
+
+    protected override async Task OnInitializedAsync() => Granted = await Access.GetPermissionsAsync();
+
     private static readonly MenuGroup[] Groups =
     [
         new(null, [new("داشبورد", "space_dashboard", "/", null)]),
@@ -36,6 +42,7 @@
             new("کاربران", "group", "/users", Permissions.UsersRead),
             new("نقش‌ها", "badge", "/roles", Permissions.RolesRead),
             new("محدوده‌ها", "account_tree", "/scopes", Permissions.ScopesRead),
+            new("ویژگی‌ها", "sell", "/claims", Permissions.ApplicationsRead),
         ]),
         new("اپلیکیشن‌ها",
         [

@@ -3,7 +3,7 @@
 # Run the login request, then the others reuse its token. Dev credentials only (admin/admin from the realm import).
 
 @gateway = http://localhost:5080
-@tenant = avash
+@tenant = nexid
 
 ### Sign in (password grant through the gateway; Keycloak stays hidden)
 # @name login
@@ -69,7 +69,7 @@ Content-Type: application/json
 
 {
   "username": "tehran.manager",
-  "email": "tehran.manager@avash.local",
+  "email": "tehran.manager@nexid.local",
   "firstName": "Tehran",
   "lastName": "Manager",
   "enabled": true,

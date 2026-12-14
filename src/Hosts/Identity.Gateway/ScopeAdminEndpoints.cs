@@ -5,8 +5,8 @@ using Identity.Gateway.Errors;
 namespace Identity.Gateway;
 
 /// <summary>
-/// Scope-registry admin endpoints. The Keycloak <c>iam-scope-registry</c> group is the source of truth;
-/// creating a scope also declares its user attribute and token claim (or fails and leaves nothing behind).
+/// Scope-registry admin endpoints. The authorization database is the source of truth: definitions,
+/// their parent, their value catalog and the resources that accept them.
 /// </summary>
 public static class ScopeAdminEndpoints
 {

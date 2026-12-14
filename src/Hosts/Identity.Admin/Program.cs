@@ -17,6 +17,8 @@ builder.Services.AddAuthorization();
 builder.Services.AddHttpClient("keycloak");
 builder.Services.AddHttpClient<GatewayApi>((sp, client) =>
     client.BaseAddress = new Uri(sp.GetRequiredService<IOptions<ConsoleOptions>>().Value.GatewayBaseUrl.TrimEnd('/') + "/"));
+// Permissions of the signed-in administrator come from the gateway's access context, once per session.
+builder.Services.AddScoped<ConsoleAccess>();
 
 var app = builder.Build();
 

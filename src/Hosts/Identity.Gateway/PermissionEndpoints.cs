@@ -136,9 +136,5 @@ public static class PermissionEndpoints
             .RequireAuthorization().WithName("RegisterPermissions")
             .Produces<ManifestRegistrationResponse>(200).ProducesProblem(400).ProducesProblem(403);
 
-        perms.MapPost("/reconcile-admin", async (IKeycloakClientRoleProvisioner provisioner, CancellationToken ct) =>
-                (await provisioner.ReconcileAdminAsync(ct)).ToHttpResult(added => Results.Ok(new { added })))
-            .RequireAuthorization(IamPermissions.PermissionsManage).WithName("ReconcileAdminPermissions")
-            .Produces<object>(200);
     }
 }

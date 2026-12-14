@@ -504,3 +504,6 @@ keycloak/extensions/target/
 keycloak/providers/*.jar
 
 graphify-out
+# The consumer packages folder is source, not NuGet download output
+!src/Packages/
+!src/Packages/**

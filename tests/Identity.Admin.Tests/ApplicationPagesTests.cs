@@ -10,14 +10,14 @@ namespace Identity.Admin.Tests;
 /// <summary>The application login-page editor and the integration guide in their states.</summary>
 public sealed class ApplicationPagesTests : ConsoleTestContext
 {
-    private static readonly ApplicationDto Crm = new("crm", "سامانه مشتریان", null, "web", true, ["https://crm.example/*"], "avash");
+    private static readonly ApplicationDto Crm = new("crm", "سامانه مشتریان", null, "web", true, ["https://crm.example/*"], "nexid");
 
     private void CrmGateway(string mode = "branded", string color = "#26428B", string? tenant = null)
     {
         Gateway.Json("GET api/identity/applications/crm", Crm)
-            .Json("GET api/identity/applications/crm/login-page", new ApplicationLoginPageDto("crm", mode, mode == "branded" ? "avash" : null,
+            .Json("GET api/identity/applications/crm/login-page", new ApplicationLoginPageDto("crm", mode, mode == "branded" ? "nexid" : null,
                 new LoginPageBrandingDto("سامانه مشتریان", "خوش آمدید", null, color, "pattern"), mode == "embedded"))
-            .Json("GET api/identity/settings/login-themes", new LoginThemesDto(["avash", "base", "keycloak.v2"], "avash"))
+            .Json("GET api/identity/settings/login-themes", new LoginThemesDto(["nexid", "base", "keycloak.v2"], "nexid"))
             .Json("GET api/identity/applications/crm/integration", new ApplicationIntegrationDto("crm", "web", "https://identity.example",
                 "https://identity.example/.well-known/openid-configuration" + (tenant is null ? "" : $"?tenant={tenant}"), tenant,
                 ["https://crm.example/signin-oidc"], new ApplicationLogoutDto([], null)));
@@ -37,7 +37,7 @@ public sealed class ApplicationPagesTests : ConsoleTestContext
         Assert.Equal("سامانه مشتریان", editor.Find(".av-preview__title").TextContent);
         Assert.Contains("--preview-brand: #26428B", editor.Find(".av-preview").GetAttribute("style"));
         var test = editor.Find("a[target=_blank]").GetAttribute("href")!;
-        Assert.StartsWith("https://kc.test/realms/avash/protocol/openid-connect/auth?client_id=crm", test);
+        Assert.StartsWith("https://kc.test/realms/nexid/protocol/openid-connect/auth?client_id=crm", test);
         Assert.Contains("redirect_uri=https%3A%2F%2Fcrm.example%2F", test);
         Assert.Empty(editor.FindAll("[role=alert]")); // lapis is dark enough
     }
@@ -58,7 +58,7 @@ public sealed class ApplicationPagesTests : ConsoleTestContext
     {
         SignIn(Permissions.ApplicationsRead, Permissions.ApplicationsManage);
         CrmGateway();
-        Gateway.Json("PUT api/identity/applications/crm/login-page", new ApplicationLoginPageDto("crm", "branded", "avash",
+        Gateway.Json("PUT api/identity/applications/crm/login-page", new ApplicationLoginPageDto("crm", "branded", "nexid",
             new LoginPageBrandingDto("سامانه مشتریان", "خوش آمدید", null, "#26428B", "pattern"), false));
         var editor = Editor();
         editor.WaitForAssertion(() => Assert.NotNull(editor.Find(".av-actions-bar button")));

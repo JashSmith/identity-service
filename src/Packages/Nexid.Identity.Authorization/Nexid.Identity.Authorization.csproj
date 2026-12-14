@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+    <PropertyGroup>
+        <RootNamespace>Nexid.Identity.Authorization</RootNamespace>
+        <AssemblyName>Nexid.Identity.Authorization</AssemblyName>
+        <PackageId>Nexid.Identity.Authorization</PackageId>
+    </PropertyGroup>
+    <ItemGroup>
+        <FrameworkReference Include="Microsoft.AspNetCore.App"/>
+    </ItemGroup>
+    <ItemGroup>
+        <ProjectReference Include="../Nexid.Identity.Abstractions/Nexid.Identity.Abstractions.csproj"/>
+        <ProjectReference Include="../../Core/Identity.Contracts/Identity.Contracts.csproj"/>
+    </ItemGroup>
+</Project>

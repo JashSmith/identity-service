@@ -62,7 +62,7 @@
             <RadzenFormField Text="آدرس‌های مجاز پس از خروج (هر خط یک آدرس)" Style="width: 100%;">
                 <RadzenTextArea @bind-Value="postLogout" Rows="3" Style="direction: ltr;" Disabled="@(!canManage)" />
             </RadzenFormField>
-            <p class="av-muted av-small">وقتی کاربر از یکی از اپلیکیشن‌ها خارج شود، Keycloak به آدرس خروج سمت سرور همه اپلیکیشن‌هایی که در همان نشست وارد شده‌اند خبر می‌دهد و نشست آن‌ها هم بسته می‌شود. بسته <span class="ltr">Avash.Identity</span> این آدرس را خودش می‌سازد.</p>
+            <p class="av-muted av-small">وقتی کاربر از یکی از اپلیکیشن‌ها خارج شود، Keycloak به آدرس خروج سمت سرور همه اپلیکیشن‌هایی که در همان نشست وارد شده‌اند خبر می‌دهد و نشست آن‌ها هم بسته می‌شود. بسته <span class="ltr">Nexid.Identity</span> این آدرس را خودش می‌سازد.</p>
             @if (canManage)
             {
                 <div><RadzenButton Icon="save" Text="ذخیره" IsBusy="@Busy" Click="@SaveLogoutAsync" /></div>
@@ -139,32 +139,32 @@
     private string TenantLine => info?.Tenant is null ? "" : $"\n    o.Tenant = \"{info.Tenant}\";";
 
     private string WebSnippet => $$"""
-        // dotnet add package Avash.Identity.Authentication.AspNetCore
-        // dotnet add package Avash.Identity.Authorization.AspNetCore
-        builder.Services.AddAvashWebSso(o =>
+        // dotnet add package Nexid.Identity.Authentication.AspNetCore
+        // dotnet add package Nexid.Identity.Authorization.AspNetCore
+        builder.Services.AddNexidWebSso(o =>
         {
             o.Authority = "{{info!.Authority}}";{{TenantLine}}
             o.ClientId = "{{info.ClientId}}";
             o.ClientSecret = builder.Configuration["Identity:ClientSecret"]!;
         });
-        builder.Services.AddAvashAuthorization(o => o.ApplicationId = "{{info.ClientId}}");
+        builder.Services.AddNexidAuthorization(o => o.ApplicationId = "{{info.ClientId}}");
 
         var app = builder.Build();
         app.UseAuthentication();
         app.UseAuthorization();
-        app.MapAvashSso();   // /auth/login, /auth/logout, /auth/backchannel-logout
+        app.MapNexidSso();   // /auth/login, /auth/logout, /auth/backchannel-logout
 
         app.MapGet("/orders", () => "...").RequireAuthorization("Orders:Order:View");
         """;
 
     private string ApiSnippet => $$"""
-        builder.Services.AddAvashAuthentication(o =>
+        builder.Services.AddNexidAuthentication(o =>
         {
             o.Authority = "{{info!.Authority}}";
             o.AcceptIssuerFromDiscovery = true;
         });
-        builder.Services.AddAvashAuthorization(o => o.ApplicationId = "{{info.ClientId}}");
-        builder.Services.AddAvashAccessSchedules(o => o.GatewayBaseUrl = "{{info.Authority}}");
+        builder.Services.AddNexidAuthorization(o => o.ApplicationId = "{{info.ClientId}}");
+        builder.Services.AddNexidAccessSchedules(o => o.GatewayBaseUrl = "{{info.Authority}}");
 
         app.MapGet("/api/orders", ListOrders).RequireAuthorization("Orders:Order:View");
         """;
@@ -191,8 +191,8 @@
         flow                        : authorization code + PKCE (S256)
         scope                       : openid
         redirect_uri                : {string.Join(", ", info.RedirectUris.DefaultIfEmpty("https://your-app/signin-oidc"))}
-        permissions                 : access token claim "permissions" = {info.ClientId}:Module:Resource:Action
-        user scopes                 : access token claims authz.scope.<key>
+        permissions + user scopes   : GET {info.Authority}/api/identity/access-context (same bearer token)
+                                      permissions look like {info.ClientId}:Module:Resource:Action
         direct login (embedded)     : POST {info.Authority}/api/identity/auth/login (form, grant_type=password)
         """;
 }

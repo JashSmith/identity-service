@@ -5,7 +5,6 @@ using Identity.Application;
 using Identity.Application.Scope;
 using Identity.Contracts;
 using Identity.Infrastructure.Keycloak;
-using Identity.Infrastructure.Keycloak.Scope;
 using Microsoft.Extensions.Caching.Memory;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
@@ -34,7 +33,7 @@ public sealed class KeycloakAuthorizationTests
     private static KeycloakOptions KcOpts(string baseUrl = "http://kc.test") => new()
     {
         BaseUrl = baseUrl,
-        Realm = "avash",
+        Realm = "nexid",
         AdminClientId = "admin-cli",
         AdminClientSecret = "secret",
     };

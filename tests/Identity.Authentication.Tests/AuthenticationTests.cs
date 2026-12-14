@@ -1,4 +1,4 @@
-using Avash.Identity.Authentication;
+using Nexid.Identity.Authentication;
 
 namespace Identity.Authentication.Tests;
 

@@ -19,8 +19,8 @@
     </ItemGroup>
 
     <ItemGroup>
-        <ProjectReference Include="../../src/Packages/Avash.Identity.PermissionDiscovery/Avash.Identity.PermissionDiscovery.csproj"/>
-        <ProjectReference Include="../../src/Packages/Avash.Identity.Authorization/Avash.Identity.Authorization.csproj"/>
-        <ProjectReference Include="../../src/Packages/Avash.Identity.Authorization.AspNetCore/Avash.Identity.Authorization.AspNetCore.csproj"/>
+        <ProjectReference Include="../../src/Packages/Nexid.Identity.PermissionDiscovery/Nexid.Identity.PermissionDiscovery.csproj"/>
+        <ProjectReference Include="../../src/Packages/Nexid.Identity.Authorization/Nexid.Identity.Authorization.csproj"/>
+        <ProjectReference Include="../../src/Packages/Nexid.Identity.Authorization.AspNetCore/Nexid.Identity.Authorization.AspNetCore.csproj"/>
     </ItemGroup>
 </Project>

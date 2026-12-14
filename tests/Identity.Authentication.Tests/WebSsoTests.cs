@@ -1,7 +1,7 @@
 using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
 using System.Security.Cryptography;
-using Avash.Identity.Authentication.AspNetCore;
+using Nexid.Identity.Authentication.AspNetCore;
 using Microsoft.Extensions.Caching.Distributed;
 using Microsoft.Extensions.Caching.Memory;
 using Microsoft.Extensions.Options;
@@ -13,7 +13,7 @@ namespace Identity.Authentication.Tests;
 /// <summary>Web SSO for consumer applications: permissions from the access token and back-channel logout.</summary>
 public sealed class WebSsoTests
 {
-    private const string Issuer = "https://kc.test/realms/avash";
+    private const string Issuer = "https://kc.test/realms/nexid";
     private const string ClientId = "crm";
     private static readonly RsaSecurityKey Key = new(RSA.Create(2048)) { KeyId = "k1" };
 
@@ -33,7 +33,7 @@ public sealed class WebSsoTests
         ["sub"] = "user-1",
         ["sid"] = sid ?? "",
         ["jti"] = Guid.NewGuid().ToString(),
-        ["events"] = new Dictionary<string, object> { [AvashWebSsoDefaults.BackchannelLogoutEvent] = new Dictionary<string, object>() },
+        ["events"] = new Dictionary<string, object> { [NexidWebSsoDefaults.BackchannelLogoutEvent] = new Dictionary<string, object>() },
     };
 
     private static Task<string?> Validate(string token) =>
@@ -78,9 +78,9 @@ public sealed class WebSsoTests
     [Fact]
     public async Task Revoked_sessions_are_remembered_for_the_cookie_lifetime()
     {
-        var revocations = new AvashSsoSessionRevocations(
+        var revocations = new NexidSsoSessionRevocations(
             new MemoryDistributedCache(Options.Create(new MemoryDistributedCacheOptions())),
-            Options.Create(new AvashWebSsoOptions { CookieLifetime = TimeSpan.FromHours(1) }));
+            Options.Create(new NexidWebSsoOptions { CookieLifetime = TimeSpan.FromHours(1) }));
 
         await revocations.RevokeAsync("session-1", CancellationToken.None);
 

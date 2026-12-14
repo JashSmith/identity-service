@@ -17,7 +17,7 @@ public sealed class AdminConsoleClientOptions
     /// <summary>Base URL of the console, e.g. <c>http://localhost:5090</c>.</summary>
     public string? BaseUrl { get; set; }
 
-    public string LoginTheme { get; set; } = "avash";
+    public string LoginTheme { get; set; } = "nexid";
 }
 
 /// <summary>

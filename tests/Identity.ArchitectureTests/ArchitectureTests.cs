@@ -27,9 +27,9 @@ public sealed class ArchitectureTests
     [Fact]
     public void Authentication_has_no_authorization_dependency()
     {
-        var names = typeof(Avash.Identity.Authentication.IdentityAuthenticationOptions).Assembly
+        var names = typeof(Nexid.Identity.Authentication.IdentityAuthenticationOptions).Assembly
             .GetReferencedAssemblies().Select(x => x.Name).ToArray();
-        Assert.DoesNotContain("Avash.Identity.Authorization", names);
+        Assert.DoesNotContain("Nexid.Identity.Authorization", names);
     }
 
     [Fact]

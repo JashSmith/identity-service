@@ -10,7 +10,7 @@ using Microsoft.Extensions.Options;
 namespace Identity.Infrastructure.Keycloak;
 
 /// <summary>
-/// SMS sign-in settings as realm attributes <c>iam.smslogin.*</c>, which Keycloak's Avash SMS authenticators read.
+/// SMS sign-in settings as realm attributes <c>iam.smslogin.*</c>, which Keycloak's Nexid SMS authenticators read.
 /// Keycloak replaces the whole attribute map on a realm update, so every write reads, merges and writes the full map.
 /// The prefix is deliberately not <c>iam.sms.</c> (the SMS provider settings own that namespace).
 /// </summary>

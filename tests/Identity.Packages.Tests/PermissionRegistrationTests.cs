@@ -1,7 +1,7 @@
 using System.Reflection;
-using Avash.Identity.Abstractions;
-using Avash.Identity.PermissionDiscovery;
-using Avash.Identity.PermissionRegistration;
+using Nexid.Identity.Abstractions;
+using Nexid.Identity.PermissionDiscovery;
+using Nexid.Identity.PermissionRegistration;
 using Identity.Gateway;
 using Identity.Application;
 using Identity.Contracts;

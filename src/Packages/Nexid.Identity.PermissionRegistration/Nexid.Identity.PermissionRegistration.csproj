@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+    <PropertyGroup>
+        <RootNamespace>Nexid.Identity.PermissionRegistration</RootNamespace>
+        <AssemblyName>Nexid.Identity.PermissionRegistration</AssemblyName>
+        <PackageId>Nexid.Identity.PermissionRegistration</PackageId>
+    </PropertyGroup>
+    <ItemGroup>
+        <ProjectReference Include="../Nexid.Identity.Abstractions/Nexid.Identity.Abstractions.csproj"/>
+        <PackageReference Include="Microsoft.Extensions.Http"/>
+        <PackageReference Include="Microsoft.Extensions.Hosting.Abstractions"/>
+        <PackageReference Include="Microsoft.Extensions.Logging.Abstractions"/>
+        <PackageReference Include="Microsoft.Extensions.Options"/>
+    </ItemGroup>
+</Project>

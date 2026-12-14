@@ -6,8 +6,8 @@
          xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
     <modelVersion>4.0.0</modelVersion>
 
-    <groupId>com.avash.identity</groupId>
-    <artifactId>avash-keycloak-extensions</artifactId>
+    <groupId>com.nexid.identity</groupId>
+    <artifactId>nexid-keycloak-extensions</artifactId>
     <version>1.0.0</version>
     <packaging>jar</packaging>
 
@@ -53,7 +53,7 @@
     </dependencies>
 
     <build>
-        <finalName>avash-keycloak-extensions</finalName>
+        <finalName>nexid-keycloak-extensions</finalName>
         <plugins>
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>

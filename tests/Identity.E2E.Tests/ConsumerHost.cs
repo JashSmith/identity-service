@@ -1,5 +1,5 @@
-using Avash.Identity.Authentication.AspNetCore;
-using Avash.Identity.Authorization.AspNetCore;
+using Nexid.Identity.Authentication.AspNetCore;
+using Nexid.Identity.Authorization.AspNetCore;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Http;
@@ -9,7 +9,7 @@ namespace Identity.E2E.Tests;
 
 /// <summary>
 /// A minimal consumer service hosted inside the test process: it is wired exactly as the integration guide tells
-/// a real service to be (authority = the gateway, permission policies from <c>Avash.Identity.*</c>), so the
+/// a real service to be (authority = the gateway, permission policies from <c>Nexid.Identity.*</c>), so the
 /// end-to-end tests prove that consumers enforce what the gateway issues.
 /// </summary>
 public sealed class ConsumerHost : IAsyncDisposable
@@ -32,13 +32,15 @@ public sealed class ConsumerHost : IAsyncDisposable
         var builder = WebApplication.CreateSlimBuilder();
         builder.Logging.SetMinimumLevel(LogLevel.Warning);
         builder.WebHost.UseUrls("http://127.0.0.1:0");
-        builder.Services.AddAvashAuthentication(o =>
+        builder.Services.AddNexidAuthentication(o =>
         {
             o.Authority = gateway.ToString().TrimEnd('/');
             o.RequireHttpsMetadata = false;
             o.AcceptIssuerFromDiscovery = true;
         });
-        builder.Services.AddAvashAuthorization(o => o.ApplicationId = applicationId);
+        builder.Services.AddNexidAuthorization(o => o.ApplicationId = applicationId);
+        // Tokens carry identity only: permissions come from the gateway's access context.
+        builder.Services.AddNexidAccessContext(o => o.GatewayBaseUrl = gateway.ToString().TrimEnd('/'));
 
         var app = builder.Build();
         app.UseAuthentication();

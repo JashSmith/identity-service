@@ -13,7 +13,7 @@ public interface ISmsLoginSettingsStore
 /// <summary>Keycloak's sign-in flows of the tenant: the SMS steps are added once and switched on or off by mode.</summary>
 public interface ISmsLoginFlows
 {
-    /// <summary>False when Keycloak does not have the Avash SMS authenticators (keycloak/extensions not built).</summary>
+    /// <summary>False when Keycloak does not have the Nexid SMS authenticators (keycloak/extensions not built).</summary>
     Task<Result<bool>> ReadyAsync(CancellationToken ct);
 
     /// <summary>Adds the SMS steps when missing and enables the ones <paramref name="mode"/> needs.</summary>
@@ -47,7 +47,7 @@ public sealed class SmsLoginService(ISmsLoginSettingsStore store, ISmsLoginFlows
             if (!ready.IsSuccess) return ready.Error!;
             if (!ready.Value)
                 return Error.Unavailable("sms_login.extension_missing",
-                    "Keycloak does not have the Avash SMS authenticators; build keycloak/extensions and restart Keycloak.");
+                    "Keycloak does not have the Nexid SMS authenticators; build keycloak/extensions and restart Keycloak.");
         }
 
         var saved = request with { FlowsReady = true };

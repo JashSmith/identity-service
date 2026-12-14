@@ -8,7 +8,7 @@ using Microsoft.Extensions.Options;
 namespace Identity.Infrastructure.Keycloak;
 
 /// <summary>
-/// Puts the Avash access-schedule authenticator (keycloak/extensions) into the realm's browser flow, so weekly
+/// Puts the Nexid access-schedule authenticator (keycloak/extensions) into the realm's browser flow, so weekly
 /// schedules also apply on Keycloak's own login pages (SSO). Keycloak's built-in "browser" flow cannot be changed,
 /// so it is copied to <see cref="FlowAlias"/>, the authenticator is added as REQUIRED after the username/password
 /// form, and the copy becomes the realm's browser flow. A realm whose administrators chose another custom flow is
@@ -21,11 +21,11 @@ public sealed class KeycloakScheduleAuthenticatorSetup(
     AccessScheduleOptions schedules,
     ILogger<KeycloakScheduleAuthenticatorSetup>? logger = null)
 {
-    public const string ProviderId = "avash-access-schedule";
-    public const string FlowAlias = "avash-browser";
+    public const string ProviderId = "nexid-access-schedule";
+    public const string FlowAlias = "nexid-browser";
     private const string BuiltInBrowserFlow = "browser";
     private const string Resource = "auth_flow";
-    private const string ConfigAlias = "avash-access-schedule";
+    private const string ConfigAlias = "nexid-access-schedule";
 
     private readonly ILogger _logger = (ILogger?)logger ?? NullLogger.Instance;
     private readonly KeycloakAdminApi _api = new(http, keycloak.Value, tokenProvider, (ILogger?)logger ?? NullLogger.Instance);

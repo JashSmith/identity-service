@@ -70,23 +70,32 @@ public abstract class ConsoleTestContext : BunitContext
         JSInterop.Mode = JSRuntimeMode.Loose;
         Services.AddRadzenComponents();
         var sessions = new ConsoleSessionStore();
-        sessions.Set("s-1", new ConsoleSession("avash", "token", null, null, DateTimeOffset.UtcNow.AddHours(1)));
+        sessions.Set("s-1", new ConsoleSession("nexid", "token", null, null, DateTimeOffset.UtcNow.AddHours(1)));
         Services.AddSingleton(sessions);
         Services.AddSingleton(Options.Create(new ConsoleOptions
         {
             KeycloakBaseUrl = "https://kc.test",
             GatewayBaseUrl = "http://gateway.test",
-            Tenants = [new ConsoleTenant { Id = "avash", DisplayName = "آوش", Realm = "avash" }],
+            Tenants = [new ConsoleTenant { Id = "nexid", DisplayName = "نکسید", Realm = "nexid" }],
         }));
         Services.AddSingleton<IHttpClientFactory>(new SingleClientFactory());
         Services.AddScoped(sp => new GatewayApi(new HttpClient(Gateway) { BaseAddress = new Uri("http://gateway.test/") },
             sp.GetRequiredService<IHttpClientFactory>(), sp.GetRequiredService<Microsoft.AspNetCore.Components.Authorization.AuthenticationStateProvider>(),
             sessions, sp.GetRequiredService<IOptions<ConsoleOptions>>()));
 
+        // Permissions no longer come from token claims: the console reads them from the access context.
+        Services.AddScoped<ConsoleAccess>(_ => new FixedConsoleAccess(permissions));
+
         var auth = AddAuthorization();
         auth.SetAuthorized("admin");
-        auth.SetClaims([new Claim(ConsoleClaims.SessionId, "s-1"), new Claim(ConsoleClaims.Tenant, "avash"),
-            .. permissions.Select(p => new Claim(ConsoleClaims.Permission, p))]);
+        auth.SetClaims([new Claim(ConsoleClaims.SessionId, "s-1"), new Claim(ConsoleClaims.Tenant, "nexid")]);
+    }
+
+    /// <summary>An access context with a fixed permission set, so page tests need no gateway route for it.</summary>
+    protected sealed class FixedConsoleAccess(params string[] permissions) : ConsoleAccess(null!, null)
+    {
+        public override Task<IReadOnlySet<string>> GetPermissionsAsync() =>
+            Task.FromResult<IReadOnlySet<string>>(permissions.ToHashSet(StringComparer.Ordinal));
     }
 
     private sealed class SingleClientFactory : IHttpClientFactory

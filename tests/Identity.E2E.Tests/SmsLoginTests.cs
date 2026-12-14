@@ -5,7 +5,7 @@ using System.Text.Json;
 namespace Identity.E2E.Tests;
 
 /// <summary>
-/// SMS sign-in through the gateway's login API on the real stack: Keycloak's Avash authenticators make and check the
+/// SMS sign-in through the gateway's login API on the real stack: Keycloak's Nexid authenticators make and check the
 /// codes, the gateway delivers them through the tenant's SMS provider (development provider: the outbox).
 /// </summary>
 [Collection(StackCollection.Name)]

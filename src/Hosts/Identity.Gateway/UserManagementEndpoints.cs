@@ -1,5 +1,5 @@
 #pragma warning disable ASPDEPR002
-using Avash.Identity.Abstractions;
+using Nexid.Identity.Abstractions;
 using Identity.Application;
 using Identity.Application.Scope;
 using Identity.Contracts;

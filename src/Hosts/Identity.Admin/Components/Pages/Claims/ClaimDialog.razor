@@ -1,0 +1,28 @@
+@using Identity.Contracts.Authorization
+@inherits ConsolePage
+
+<RadzenStack Gap="1rem">
+    <RadzenFormField Text="کلید (لاتین، مثل employee-class)" Style="width: 100%;"><RadzenTextBox @bind-Value="key" Style="direction: ltr;" /></RadzenFormField>
+    <RadzenFormField Text="نوع مقدار" Style="width: 100%;">
+        <RadzenDropDown TValue="string" Data="@types" @bind-Value="valueType" AllowClear="false" Style="width: 100%;" />
+    </RadzenFormField>
+    <RadzenFormField Text="توضیح" Style="width: 100%;"><RadzenTextArea @bind-Value="description" Rows="2" /></RadzenFormField>
+    <RadzenStack Orientation="Orientation.Horizontal" JustifyContent="JustifyContent.End" Gap="0.5rem">
+        <RadzenButton Text="انصراف" ButtonStyle="ButtonStyle.Light" Click="@(() => Dialogs.Close())" />
+        <RadzenButton Text="ذخیره" Icon="check" IsBusy="@Busy" Click="@SaveAsync" />
+    </RadzenStack>
+</RadzenStack>
+
+@code {
+    private static readonly string[] types = ["String", "Number", "Boolean", "Date"];
+
+    private string? key, description;
+    private string valueType = "String";
+
+    private async Task SaveAsync()
+    {
+        var saved = await RunAsync(() => Api.SendAsync(HttpMethod.Post, "api/identity/claims",
+            new CreateAccessClaimRequest(key ?? "", valueType, description)), "ویژگی ایجاد شد");
+        if (saved) Dialogs.Close(true);
+    }
+}

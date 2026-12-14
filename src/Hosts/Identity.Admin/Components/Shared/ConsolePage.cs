@@ -18,11 +18,13 @@ public abstract class ConsolePage : ComponentBase
     [Inject] protected NotificationService Notifications { get; set; } = default!;
     [Inject] protected DialogService Dialogs { get; set; } = default!;
     [Inject] protected NavigationManager Navigation { get; set; } = default!;
+    [Inject] protected ConsoleAccess Access { get; set; } = default!;
     [CascadingParameter] protected Task<AuthenticationState> AuthenticationState { get; set; } = default!;
 
     protected bool Busy { get; private set; }
 
-    protected async Task<bool> Can(string permission) => (await AuthenticationState).User.Has(permission);
+    /// <summary>The permissions come from the gateway's access context, not from token claims.</summary>
+    protected Task<bool> Can(string permission) => Access.HasAsync(permission);
 
     /// <summary>Runs a gateway call; on failure shows the error and returns false.</summary>
     protected async Task<bool> RunAsync(Func<Task> action, string? success = null)

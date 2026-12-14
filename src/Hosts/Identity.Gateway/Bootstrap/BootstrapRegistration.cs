@@ -1,6 +1,5 @@
 using Identity.Application;
 using Identity.Infrastructure.Keycloak;
-using Identity.Infrastructure.Keycloak.Scope;
 
 namespace Identity.Gateway.Bootstrap;
 
@@ -12,21 +11,40 @@ public static class BootstrapRegistration
     /// </summary>
     public static IServiceCollection AddKeycloakBootstrap(this IServiceCollection services)
     {
-        // 1. Scope registry, its user-profile declarations and token mappers.
-        services.AddSingleton(new BootstrapStep("scope-registry", (sp, ct) =>
-            sp.GetRequiredService<KeycloakScopeRegistryStore>().EnsureRegistryAsync(ct)));
+        // The scope registry is owned by the authorization database and needs no bootstrap step.
 
-        // 2. The iam_access claim mapper used by consumer services.
-        services.AddSingleton(new BootstrapStep("iam-access-claim", (sp, ct) =>
-            sp.GetRequiredService<KeycloakIamAccessClaimMapper>().EnsureAsync(ct)));
+        // 0. The authorization database schema (deploy/db/postgres/*.sql, embedded and idempotent).
+        services.AddSingleton(new BootstrapStep("authorization-schema", async (sp, ct) =>
+        {
+            await using var scope = sp.CreateAsyncScope();
+            var db = scope.ServiceProvider.GetService<Identity.Infrastructure.Persistence.AuthorizationDbContext>();
+            if (db is null) return Result.Success();
+            return await scope.ServiceProvider
+                .GetRequiredService<Identity.Infrastructure.Persistence.AuthorizationSchemaInitializer>()
+                .EnsureAsync(ct);
+        }));
 
-        // 3. The super-admins group, which must always exist and hold every permission.
-        services.AddSingleton(new BootstrapStep("super-admins", (sp, ct) =>
-            sp.GetRequiredService<IKeycloakClientRoleProvisioner>().EnsureSuperAdminGroupAsync(ct)));
+        // 1. The shared client scope that carries the gateway audience and drops the obsolete permission
+        //    mappers: permissions reach services through the access context, not through tokens.
+        services.AddSingleton(new BootstrapStep("access-scope", (sp, ct) =>
+            sp.GetRequiredService<Identity.Application.Permissions.IApplicationCatalog>().EnsureAccessScopeAsync(ct)));
 
         // 4. The gateway's own management permissions (identity-gateway:*), granted to super-admins.
         services.AddSingleton(new BootstrapStep("gateway-permissions", (sp, ct) =>
             sp.GetRequiredService<GatewayPermissionRegistrar>().RegisterAsync(typeof(Program).Assembly, ct)));
+
+        // 4b. The same permissions in the authorization database, which now answers the access context.
+        services.AddSingleton(new BootstrapStep("gateway-permissions-db", (sp, ct) =>
+            sp.GetRequiredService<DatabasePermissionRegistrar>().RegisterAsync(typeof(Program).Assembly, ct)));
+
+        // 4c. The Keycloak super-admins group as the database super-admin role. Until this bridge, those
+        // administrators hold permissions only through token claims, so the claim mappers cannot go yet.
+        services.AddSingleton(new BootstrapStep("super-admins-db", async (sp, ct) =>
+        {
+            await using var scope = sp.CreateAsyncScope();
+            return await scope.ServiceProvider.GetRequiredService<Identity.Infrastructure.Persistence.SuperAdminRoleSync>()
+                .EnsureAsync(ct);
+        }));
 
         // 5. The admin console's OIDC client (when a console is configured).
         services.AddSingleton(new BootstrapStep("admin-console-client", (sp, ct) =>
@@ -43,10 +61,6 @@ public static class BootstrapRegistration
             if (!settings.IsSuccess) return settings.Error!;
             return await sp.GetRequiredService<Identity.Application.Sms.ISmsLoginFlows>().ApplyAsync(settings.Value.Mode, ct);
         }));
-
-        // 7. One prefixed permission mapper per application in the shared iam-permissions client scope.
-        services.AddSingleton(new BootstrapStep("permission-claims", (sp, ct) =>
-            sp.GetRequiredService<Identity.Application.Permissions.IApplicationCatalog>().EnsurePermissionClaimsAsync(ct)));
 
         services.AddSingleton<KeycloakBootstrapper>();
         services.AddHostedService(sp => sp.GetRequiredService<KeycloakBootstrapper>());
