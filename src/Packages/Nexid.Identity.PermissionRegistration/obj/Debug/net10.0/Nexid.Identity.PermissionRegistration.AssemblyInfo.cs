@@ -13,7 +13,7 @@ using System.Reflection;
 [assembly: System.Reflection.AssemblyCompanyAttribute("Nexid.Identity.PermissionRegistration")]
 [assembly: System.Reflection.AssemblyConfigurationAttribute("Debug")]
 [assembly: System.Reflection.AssemblyFileVersionAttribute("1.0.0.0")]
-[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+9a06ca7dd59e6bd2d60b66f6223a27edf47ce0fb")]
+[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+e5a6bad50d004eb2157c7271f1e87913c50be4a5")]
 [assembly: System.Reflection.AssemblyProductAttribute("Nexid.Identity.PermissionRegistration")]
 [assembly: System.Reflection.AssemblyTitleAttribute("Nexid.Identity.PermissionRegistration")]
 [assembly: System.Reflection.AssemblyVersionAttribute("1.0.0.0")]
