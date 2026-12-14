@@ -2,6 +2,7 @@ using Identity.Application;
 using Identity.Application.Authorization;
 using Identity.Application.Devices;
 using Identity.Application.Jobs;
+using Identity.Application.Endpoints;
 using Identity.Application.Policy;
 using Identity.Infrastructure.Devices;
 using Identity.Infrastructure.Jobs;
@@ -50,6 +51,8 @@ public static class AuthorizationPersistenceExtensions
         services.AddScoped<IDeviceStore, DeviceStore>();
         services.AddScoped<IPolicyStore, PolicyStore>();
         services.AddTransient<IPolicyEvaluator, PolicyEvaluator>();
+        services.AddSingleton<IEndpointOrchestrator, NoOpEndpointOrchestrator>();
+        services.AddSingleton<INetworkAccessPolicy, DefaultNetworkAccessPolicy>();
         // A business role is a database row now, so membership is a row in idn_user_role, not a Keycloak group.
         services.AddScoped<IUserRoleMapping, DatabaseUserRoleMapping>();
         services.AddScoped<Identity.Application.Scope.IUserScopeReader, UserScopeStore>();
