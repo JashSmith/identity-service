@@ -254,6 +254,7 @@ app.MapHealthChecks("/health/live", new Microsoft.AspNetCore.Diagnostics.HealthC
 {
     Predicate = check => check.Tags.Contains("live"),
 });
+app.MapHealthChecks("/health/ready");
 app.MapOidcProxy();
 app.MapGet("/api/identity/me", (ICurrentUserContext current) =>
         current.UserId is null
