@@ -82,6 +82,9 @@ builder.Services.AddSingleton<IAdminGroupDirectory>(sp =>
     sp.GetRequiredService<Identity.Infrastructure.Keycloak.KeycloakDirectoryAdapter>());
 // Applications and their permission catalog (clients and client roles in Keycloak).
 builder.Services.AddHttpClient<Identity.Infrastructure.Keycloak.KeycloakApplicationCatalog>();
+builder.Services.AddHttpClient<Identity.Infrastructure.Keycloak.KeycloakDeviceAdapter>();
+builder.Services.AddTransient<Identity.Application.Devices.IDeviceFlowService>(sp =>
+    sp.GetRequiredService<Identity.Infrastructure.Keycloak.KeycloakDeviceAdapter>());
 builder.Services.AddTransient<Identity.Application.Permissions.IApplicationCatalog>(sp =>
     sp.GetRequiredService<Identity.Infrastructure.Keycloak.KeycloakApplicationCatalog>());
 builder.Services.AddTransient<Identity.Application.Permissions.IPermissionCatalog>(sp =>
@@ -128,6 +131,7 @@ builder.Services.AddSingleton<Identity.Application.Settings.IAuthSettingsService
     sp.GetRequiredService<Identity.Infrastructure.Keycloak.KeycloakAuthSettingsAdapter>());
 // SMS: providers (Kavenegar, development) behind Identity.Application.Sms; settings in realm attributes.
 Identity.Infrastructure.Sms.SmsServiceCollectionExtensions.AddBuiltInSmsProviders(builder.Services);
+Identity.Infrastructure.Devices.CertificateAuthorityExtensions.AddBuiltInCertificateAuthorities(builder.Services);
 builder.Services.AddHttpClient<Identity.Infrastructure.Keycloak.KeycloakSmsSettingsStore>();
 builder.Services.AddSingleton<Identity.Application.Sms.ISmsSettingsStore>(sp =>
     sp.GetRequiredService<Identity.Infrastructure.Keycloak.KeycloakSmsSettingsStore>());
@@ -269,6 +273,8 @@ app.MapSettings();
 app.MapAudit();
 app.MapSms();
 app.MapSmsLogin();
+app.MapDevices();
+app.MapEvents();
 app.MapGet("/api/identity/tenants", (Identity.Gateway.Tenancy.TenantRegistry tenants) =>
         Results.Ok(tenants.All.Select(tenants.ToDto).ToArray()))
     .RequireAuthorization(IamPermissions.SystemRead).WithTags("Tenants").WithName("ListTenants")

@@ -5,9 +5,9 @@ using Nexid.Identity.Authorization;
 namespace Identity.Gateway;
 
 /// <summary>
-/// Grants a permission policy from the authorization database, not from the token: the user's access
-/// context (permissions of the user's roles and groups) is resolved for the token's <c>sub</c> and cached.
-/// The claim-based handler stays registered as a second source during the migration.
+/// Grants a permission policy from the authorization database only: the user's access context
+/// (permissions of the user's roles and groups) is resolved for the token's <c>sub</c> and cached.
+/// Tokens carry identity only; no permission claims are consulted.
 /// </summary>
 /// <param name="scopes">Creates a scope per request, because the resolver and the DbContext are scoped.</param>
 public sealed class DatabasePermissionHandler(IServiceScopeFactory scopes) : AuthorizationHandler<PermissionRequirement>

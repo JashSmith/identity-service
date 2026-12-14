@@ -1,6 +1,8 @@
 using Identity.Application;
 using Identity.Application.Authorization;
+using Identity.Application.Devices;
 using Identity.Application.Jobs;
+using Identity.Infrastructure.Devices;
 using Identity.Infrastructure.Jobs;
 using Identity.Infrastructure.Persistence.Stores;
 using Microsoft.Extensions.DependencyInjection;
@@ -43,6 +45,7 @@ public static class AuthorizationPersistenceExtensions
         services.AddScoped<IScopedAccessStore, UserScopeStore>();
         // Job queue: PostgreSQL outbox polled by OutboxJobWorker. Swappable for RabbitMQ later.
         services.AddScoped<IJobDispatcher, OutboxJobDispatcher>();
+        services.AddScoped<IDeviceStore, DeviceStore>();
         // A business role is a database row now, so membership is a row in idn_user_role, not a Keycloak group.
         services.AddScoped<IUserRoleMapping, DatabaseUserRoleMapping>();
         services.AddScoped<Identity.Application.Scope.IUserScopeReader, UserScopeStore>();
