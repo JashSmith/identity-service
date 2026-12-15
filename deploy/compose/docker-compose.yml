@@ -43,14 +43,14 @@ services:
       KEYCLOAK_ADMIN: ${KEYCLOAK_ADMIN:-admin}
       KEYCLOAK_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD:-admin}
     volumes:
-      - ./../keycloak/themes:/opt/keycloak/themes:ro
-      - ./../keycloak/extensions/target:/opt/keycloak/providers:ro
-      - ./../keycloak/realms:/opt/keycloak/data/import:ro
+      - ../../keycloak/themes:/opt/keycloak/themes:ro
+      - ../../keycloak/providers:/opt/keycloak/providers:ro
+      - ../../keycloak/realms:/opt/keycloak/data/import:ro
     depends_on:
       postgres:
         condition: service_healthy
     healthcheck:
-      test: ["CMD-SHELL", "exec 3<>/dev/tcp/127.0.0.1/9000; echo -e 'GET /health/ready HTTP/1.1\\r\\nHost: localhost\\r\\nConnection: close\\r\\n\\r\\n' >&3; cat <&3 | grep -q '200 OK'"]
+      test: ["CMD", "bash", "-c", "exec 3<>/dev/tcp/127.0.0.1/8080; printf 'GET /realms/master HTTP/1.1\\r\\nHost: localhost\\r\\nConnection: close\\r\\n\\r\\n' >&3; grep -q '200 OK' <&3"]
       interval: 10s
       timeout: 5s
       retries: 30
