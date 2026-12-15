@@ -2,6 +2,8 @@
 # Usage:
 #   docker compose --profile dev up --build
 #   docker compose --profile prod up -d
+# Set the values in .env first (see .env.example). KEYCLOAK_PUBLIC_URL, GATEWAY_PUBLIC_URL,
+# ADMIN_PUBLIC_URL and SETUP_PUBLIC_URL are the addresses browsers use; containers reach each other by service name.
 name: identity-service
 
 services:
@@ -42,6 +44,10 @@ services:
       KC_DB_PASSWORD: ${POSTGRES_PASSWORD:-identity}
       KEYCLOAK_ADMIN: ${KEYCLOAK_ADMIN:-admin}
       KEYCLOAK_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD:-admin}
+      # The issuer and URLs in tokens must be the address browsers use, not the container address.
+      KC_HOSTNAME: ${KEYCLOAK_PUBLIC_URL:-http://localhost:18080}
+      NEXID_GATEWAY_URL: http://gateway:8080
+      NEXID_SMS_HOOK_SECRET: ${SMS_HOOK_SECRET:-dev-sms-hook-secret-change-me}
     volumes:
       - ../../keycloak/themes:/opt/keycloak/themes:ro
       - ../../keycloak/providers:/opt/keycloak/providers:ro
@@ -70,9 +76,17 @@ services:
       ASPNETCORE_ENVIRONMENT: ${ASPNETCORE_ENVIRONMENT:-Production}
       Database__ConnectionStrings__postgres: "Host=postgres;Port=5432;Database=identity_authorization;Username=${POSTGRES_USER:-identity};Password=${POSTGRES_PASSWORD:-identity}"
       Identity__KeycloakAdmin__BaseUrl: http://keycloak:8080
+      Identity__Keycloak__PublicBaseUrl: ${KEYCLOAK_PUBLIC_URL:-http://localhost:18080}
       Identity__KeycloakAdmin__Username: ${KEYCLOAK_ADMIN:-admin}
       Identity__KeycloakAdmin__Password: ${KEYCLOAK_ADMIN_PASSWORD:-admin}
+      Identity__PublicBaseUrl: ${GATEWAY_PUBLIC_URL:-http://localhost:5080}
+      Identity__TenantStore__Path: /var/lib/identity/tenants.json
+      Identity__AdminConsole__BaseUrl: ${ADMIN_PUBLIC_URL:-http://localhost:5090}
+      Identity__AdminConsole__ClientSecret: ${ADMIN_CONSOLE_CLIENT_SECRET:-dev-admin-console-secret-change-me}
+      Identity__SmsLogin__HookSecret: ${SMS_HOOK_SECRET:-dev-sms-hook-secret-change-me}
       Identity__Redis__Configuration: redis:6379
+    volumes:
+      - identity-data:/var/lib/identity
     depends_on:
       postgres:
         condition: service_healthy
@@ -95,7 +109,13 @@ services:
     profiles: ["dev", "prod"]
     environment:
       ASPNETCORE_ENVIRONMENT: ${ASPNETCORE_ENVIRONMENT:-Production}
-      Identity__GatewayBaseUrl: http://gateway:8080
+      Console__KeycloakBaseUrl: ${KEYCLOAK_PUBLIC_URL:-http://localhost:18080}
+      Console__GatewayBaseUrl: http://gateway:8080
+      Console__ClientSecret: ${ADMIN_CONSOLE_CLIENT_SECRET:-dev-admin-console-secret-change-me}
+      Console__SetupBaseUrl: ${SETUP_PUBLIC_URL:-http://localhost:5091}
+      Identity__TenantStore__Path: /var/lib/identity/tenants.json
+    volumes:
+      - identity-data:/var/lib/identity
     depends_on:
       gateway:
         condition: service_started
@@ -114,13 +134,16 @@ services:
     profiles: ["dev", "prod"]
     environment:
       ASPNETCORE_ENVIRONMENT: ${ASPNETCORE_ENVIRONMENT:-Production}
-      Database__ConnectionStrings__postgres: "Host=postgres;Port=5432;Database=identity_authorization;Username=${POSTGRES_USER:-identity};Password=${POSTGRES_PASSWORD:-identity}"
-      Identity__KeycloakAdmin__BaseUrl: http://keycloak:8080
-      Identity__KeycloakAdmin__Username: ${KEYCLOAK_ADMIN:-admin}
-      Identity__KeycloakAdmin__Password: ${KEYCLOAK_ADMIN_PASSWORD:-admin}
+      Setup__KeycloakBaseUrl: http://keycloak:8080
+      Setup__MasterUser: ${KEYCLOAK_ADMIN:-admin}
+      Setup__MasterPassword: ${KEYCLOAK_ADMIN_PASSWORD:-admin}
+      Setup__ConsoleBaseUrl: ${ADMIN_PUBLIC_URL:-http://localhost:5090}
+      Setup__GatewayAdminClientSecret: ${GATEWAY_ADMIN_CLIENT_SECRET:-dev-gateway-admin-secret-change-me}
+      Setup__GatewayClientSecret: ${GATEWAY_CLIENT_SECRET:-dev-gateway-client-secret-change-me}
+      Identity__TenantStore__Path: /var/lib/identity/tenants.json
+    volumes:
+      - identity-data:/var/lib/identity
     depends_on:
-      postgres:
-        condition: service_healthy
       keycloak:
         condition: service_healthy
     ports:
@@ -129,3 +152,4 @@ services:
 
 volumes:
   pgdata:
+  identity-data:

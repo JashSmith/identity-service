@@ -1,7 +1,9 @@
+using System.Security.Claims;
 using Identity.Application;
 using Identity.Application.Endpoints;
 using Identity.Application.Policy;
 using ComplianceStateEntity = Identity.Domain.Entities.Policy.ComplianceState;
+using Identity.Gateway.Errors;
 using Identity.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 
@@ -20,9 +22,16 @@ public static class EndpointEndpoints
             })
             .WithName("ListCompliance").Produces<IReadOnlyList<ComplianceStateEntity>>(200);
 
-        g.MapPost("{deviceId:guid}/check", async (Guid deviceId, IPolicyStore store, IPolicyEvaluator evaluator,
-            AuthorizationDbContext db, INetworkAccessPolicy net, CancellationToken ct) =>
+        // Called by the device agent with its mTLS client certificate; the certificate's device must match the route.
+        var agent = app.MapGroup("/api/identity/endpoints").WithTags("Endpoints")
+            .RequireAuthorization(DeviceCertificateAuthenticationExtensions.Policy);
+        agent.MapPost("{deviceId:guid}/check", async (Guid deviceId, ClaimsPrincipal user, IPolicyStore store,
+            IPolicyEvaluator evaluator, AuthorizationDbContext db, INetworkAccessPolicy net, CancellationToken ct) =>
             {
+                var caller = user.FindFirst(DeviceCertificateAuthenticationHandler.DeviceIdClaim)?.Value;
+                if (!Guid.TryParse(caller, out var callerId) || callerId != deviceId)
+                    return Error.Forbidden("device.certificate_mismatch",
+                        "The client certificate belongs to another device.").ToProblem();
                 var device = await db.Devices.AsNoTracking().FirstOrDefaultAsync(d => d.Id == deviceId, ct);
                 if (device is null) return Results.NotFound();
                 var targetKind = "Device";
@@ -50,7 +59,7 @@ public static class EndpointEndpoints
                 var allowed = await net.IsAllowedAsync(ctx.Subject, deviceId, ct);
                 return Results.Ok(new { decision = decision.Decision, compliance = state, networkAllowed = allowed });
             })
-            .WithName("CheckDeviceCompliance").Produces(200);
+            .WithName("CheckDeviceCompliance").Produces(200).ProducesProblem(401).ProducesProblem(403);
 
         g.MapPost("{deviceId:guid}/enroll", async (Guid deviceId, IEndpointOrchestrator orch, AuthorizationDbContext db, CancellationToken ct) =>
             {

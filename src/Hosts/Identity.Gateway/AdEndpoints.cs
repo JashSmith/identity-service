@@ -35,7 +35,7 @@ public static class AdEndpoints
                 if (conn is null) return Results.NotFound();
                 var password = credentials.Resolve(conn.BindPasswordRef);
                 if (!password.IsSuccess) return password.Error!.ToProblem();
-                var r = await prov.TestConnectionAsync(conn.Host, conn.Port, conn.BindDn, password.Value, conn.BaseDn, ct);
+                var r = await prov.TestConnectionAsync(conn.Host, conn.Port, conn.UseLdaps, conn.BindDn, password.Value, conn.BaseDn, ct);
                 return r.IsSuccess ? Results.NoContent() : Results.Problem(r.Error!.Message);
             })
             .WithName("TestAdConnection").Produces(204).ProducesProblem(400).ProducesProblem(404);
@@ -50,7 +50,7 @@ public static class AdEndpoints
                 var run = new AdSyncRun { ConnectionId = id, StartedAt = DateTimeOffset.UtcNow, Status = "Running" };
                 db.AdSyncRuns.Add(run);
                 await db.SaveChangesAsync(ct);
-                var r = await prov.SyncUsersAsync(conn.Host, conn.Port, conn.BindDn, password.Value, conn.BaseDn, ct);
+                var r = await prov.SyncUsersAsync(conn.Host, conn.Port, conn.UseLdaps, conn.BindDn, password.Value, conn.BaseDn, ct);
                 run.FinishedAt = DateTimeOffset.UtcNow;
                 if (r.IsSuccess) { run.Status = "Succeeded"; run.UsersSynced = r.Value; }
                 else { run.Status = "Failed"; run.Error = r.Error!.Message; }

@@ -11,4 +11,7 @@ public interface IDeviceStore
     Task<Result<IReadOnlyList<Device>>> ListAsync(CancellationToken ct);
     Task<Result> RevokeCredentialAsync(string thumbprint, CancellationToken ct);
     Task<Result<bool>> IsCredentialRevokedAsync(string thumbprint, CancellationToken ct);
+
+    /// <summary>Returns the device bound to an active (not revoked, not expired) mTLS credential, if any.</summary>
+    Task<Result<Device?>> FindActiveCredentialAsync(string thumbprint, CancellationToken ct);
 }

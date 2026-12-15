@@ -7,6 +7,8 @@
 ARG PROJECT=src/Hosts/Identity.Gateway
 ARG ENTRY_ASSEMBLY=Identity.Gateway
 FROM mcr.microsoft.com/dotnet/sdk:10.0 AS build
+# Arguments declared before FROM are not visible inside a stage; declare them again.
+ARG PROJECT
 WORKDIR /src
 COPY . .
 RUN dotnet publish "$PROJECT" -c Release -o /app /p:UseAppHost=false
