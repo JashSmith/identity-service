@@ -248,6 +248,9 @@
   "defaultLocale": "fa",
   "loginTheme": "nexid",
   "eventsEnabled": true,
+  "eventsListeners": [
+    "nexid-events"
+  ],
   "eventsExpiration": 2592000,
   "adminEventsEnabled": true,
   "adminEventsDetailsEnabled": false

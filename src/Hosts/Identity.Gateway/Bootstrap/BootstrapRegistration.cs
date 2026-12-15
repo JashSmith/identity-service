@@ -50,6 +50,10 @@ public static class BootstrapRegistration
         services.AddSingleton(new BootstrapStep("admin-console-client", (sp, ct) =>
             sp.GetRequiredService<KeycloakAdminConsoleClient>().EnsureAsync(ct)));
 
+        // 6a. Push authentication and admin events to the gateway (when the keycloak/extensions jar is installed).
+        services.AddSingleton(new BootstrapStep("events-listener", (sp, ct) =>
+            sp.GetRequiredService<Identity.Infrastructure.Keycloak.KeycloakEventsListenerSetup>().EnsureAsync(ct)));
+
         // 6. Weekly schedules on Keycloak's own login pages (when the keycloak/extensions jar is installed).
         services.AddSingleton(new BootstrapStep("schedule-authenticator", (sp, ct) =>
             sp.GetRequiredService<KeycloakScheduleAuthenticatorSetup>().EnsureAsync(ct)));
