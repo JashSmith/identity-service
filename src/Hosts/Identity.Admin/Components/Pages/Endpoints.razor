@@ -1,0 +1,34 @@
+@page "/endpoints"
+@inherits ConsolePage
+
+<PageTitle>پایانه‌ها | کنسول مدیریت هویت</PageTitle>
+
+<PageHeader Title="پایانه‌ها" Icon="devices">
+    <Description>وضعیت تطابق دستگاه‌ها با سیاست‌ها.</Description>
+</PageHeader>
+
+@if (items is null)
+{
+    <RadzenProgressBarCircular ShowValue="false" Mode="ProgressBarMode.Indeterminate" aria-label="در حال بارگذاری" />
+}
+else
+{
+    <RadzenDataGrid Data="@items" TItem="ComplianceRow" AllowPaging="true" PageSize="20">
+        <Columns>
+            <RadzenDataGridColumn TItem="ComplianceRow" Property="DeviceId" Title="دستگاه" />
+            <RadzenDataGridColumn TItem="ComplianceRow" Property="State" Title="وضعیت" />
+            <RadzenDataGridColumn TItem="ComplianceRow" Property="CheckedAt" Title="آخرین بررسی" />
+        </Columns>
+    </RadzenDataGrid>
+}
+
+@code {
+    private sealed record ComplianceRow(Guid Id, Guid DeviceId, string State, DateTimeOffset CheckedAt);
+
+    private List<ComplianceRow>? items;
+
+    protected override async Task OnInitializedAsync()
+    {
+        items = await Api.GetAsync<List<ComplianceRow>>("api/identity/endpoints/compliance") ?? new();
+    }
+}

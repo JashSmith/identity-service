@@ -1,5 +1,12 @@
 using System.Linq.Expressions;
 using Identity.Domain.Entities.Access;
+using Identity.Domain.Entities.Ad;
+using Identity.Domain.Entities.Devices;
+using PolicyEntity = Identity.Domain.Entities.Policy.Policy;
+using PolicyDecisionLogEntity = Identity.Domain.Entities.Policy.PolicyDecisionLog;
+using ComplianceStateEntity = Identity.Domain.Entities.Policy.ComplianceState;
+using ManagedResourceEntity = Identity.Domain.Entities.Policy.ManagedResource;
+using Identity.Domain.Entities.Jobs;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Caching.Memory;
 
@@ -83,6 +90,39 @@ public sealed class AuthorizationDbContext : DbContext
 
     /// <summary>Gets the audit records.</summary>
     public DbSet<AccessAuditRecord> AccessAuditRecords => Set<AccessAuditRecord>();
+
+    /// <summary>Gets the job outbox entries.</summary>
+    public DbSet<JobOutboxEntry> JobOutbox => Set<JobOutboxEntry>();
+
+    /// <summary>Gets the organizational units.</summary>
+    public DbSet<Ou> Ous => Set<Ou>();
+
+    /// <summary>Gets the devices.</summary>
+    public DbSet<Device> Devices => Set<Device>();
+
+    /// <summary>Gets the device credentials.</summary>
+    public DbSet<DeviceCredential> DeviceCredentials => Set<DeviceCredential>();
+
+    /// <summary>Gets the AD connections.</summary>
+    public DbSet<AdConnection> AdConnections => Set<AdConnection>();
+
+    /// <summary>Gets the AD sync runs.</summary>
+    public DbSet<AdSyncRun> AdSyncRuns => Set<AdSyncRun>();
+
+    /// <summary>Gets the policies.</summary>
+    public DbSet<PolicyEntity> Policies => Set<PolicyEntity>();
+
+    /// <summary>Gets the policy assignments.</summary>
+    public DbSet<Identity.Domain.Entities.Policy.PolicyAssignment> PolicyAssignments => Set<Identity.Domain.Entities.Policy.PolicyAssignment>();
+
+    /// <summary>Gets the policy decision log.</summary>
+    public DbSet<PolicyDecisionLogEntity> PolicyDecisionLogs => Set<PolicyDecisionLogEntity>();
+
+    /// <summary>Gets the managed resources.</summary>
+    public DbSet<ManagedResourceEntity> ManagedResources => Set<ManagedResourceEntity>();
+
+    /// <summary>Gets the compliance states.</summary>
+    public DbSet<ComplianceStateEntity> ComplianceStates => Set<ComplianceStateEntity>();
 
     /// <inheritdoc />
     protected override void OnModelCreating(ModelBuilder modelBuilder)
@@ -327,6 +367,153 @@ public sealed class AuthorizationDbContext : DbContext
         audit.Property(x => x.Payload).HasColumnName("payload").HasColumnType("jsonb");
         audit.Property(x => x.CorrelationId).HasColumnName("correlation_id").HasMaxLength(100);
         audit.HasIndex(x => x.OccurredAt).HasDatabaseName("ix_idn_access_audit_occurred_at");
+
+        var job = modelBuilder.Entity<JobOutboxEntry>();
+        job.ToTable("idn_job_outbox");
+        job.HasKey(x => x.Id).HasName("pk_idn_job_outbox");
+        job.Property(x => x.Id).HasColumnName("id");
+        job.Property(x => x.Type).HasColumnName("type").HasMaxLength(200).IsRequired();
+        job.Property(x => x.Payload).HasColumnName("payload").HasColumnType("jsonb").IsRequired();
+        job.Property(x => x.State).HasColumnName("state").HasMaxLength(20).IsRequired();
+        job.Property(x => x.Attempts).HasColumnName("attempts");
+        job.Property(x => x.CreatedAt).HasColumnName("created_at");
+        job.Property(x => x.ScheduledAt).HasColumnName("scheduled_at");
+        job.Property(x => x.StartedAt).HasColumnName("started_at");
+        job.Property(x => x.FinishedAt).HasColumnName("finished_at");
+        job.Property(x => x.LastError).HasColumnName("last_error");
+        job.HasIndex(x => new { x.State, x.ScheduledAt, x.CreatedAt })
+            .HasDatabaseName("ix_idn_job_outbox_state_scheduled");
+
+        var ou = modelBuilder.Entity<Ou>();
+        ou.ToTable("idn_ou");
+        ou.HasKey(x => x.Id).HasName("pk_idn_ou");
+        ou.Property(x => x.Id).HasColumnName("id");
+        ou.Property(x => x.Name).HasColumnName("name").HasMaxLength(150).IsRequired();
+        ou.Property(x => x.ParentId).HasColumnName("parent_id");
+        ou.Property(x => x.ExternalRef).HasColumnName("external_ref").HasMaxLength(500);
+        ou.HasOne(x => x.Parent).WithMany(x => x.Children)
+            .HasForeignKey(x => x.ParentId).OnDelete(DeleteBehavior.Restrict)
+            .HasConstraintName("fk_idn_ou_parent");
+
+        var device = modelBuilder.Entity<Device>();
+        device.ToTable("idn_device");
+        device.HasKey(x => x.Id).HasName("pk_idn_device");
+        device.Property(x => x.Id).HasColumnName("id");
+        device.Property(x => x.Hostname).HasColumnName("hostname").HasMaxLength(255).IsRequired();
+        device.Property(x => x.Os).HasColumnName("os").HasMaxLength(50).IsRequired();
+        device.Property(x => x.OuId).HasColumnName("ou_id");
+        device.Property(x => x.AssignedUserId).HasColumnName("assigned_user_id");
+        device.Property(x => x.State).HasColumnName("state").HasMaxLength(20).IsRequired();
+        device.Property(x => x.LastSeenAt).HasColumnName("last_seen_at");
+        device.Property(x => x.AgentVersion).HasColumnName("agent_version").HasMaxLength(50);
+        device.Property(x => x.Fingerprint).HasColumnName("fingerprint").HasMaxLength(256);
+        device.HasOne(x => x.Ou).WithMany()
+            .HasForeignKey(x => x.OuId).OnDelete(DeleteBehavior.SetNull)
+            .HasConstraintName("fk_idn_device_ou");
+
+        var cred = modelBuilder.Entity<DeviceCredential>();
+        cred.ToTable("idn_device_credential");
+        cred.HasKey(x => x.Id).HasName("pk_idn_device_credential");
+        cred.Property(x => x.Id).HasColumnName("id");
+        cred.Property(x => x.DeviceId).HasColumnName("device_id");
+        cred.Property(x => x.Kind).HasColumnName("kind").HasMaxLength(20).IsRequired();
+        cred.Property(x => x.Thumbprint).HasColumnName("thumbprint").HasMaxLength(256).IsRequired();
+        cred.Property(x => x.IssuedAt).HasColumnName("issued_at");
+        cred.Property(x => x.ExpiresAt).HasColumnName("expires_at");
+        cred.Property(x => x.RevokedAt).HasColumnName("revoked_at");
+        cred.HasOne(x => x.Device).WithMany(x => x.Credentials)
+            .HasForeignKey(x => x.DeviceId).OnDelete(DeleteBehavior.Cascade)
+            .HasConstraintName("fk_idn_device_credential_device");
+
+        var policy = modelBuilder.Entity<PolicyEntity>();
+        policy.ToTable("idn_policy");
+        policy.HasKey(x => x.Id).HasName("pk_idn_policy");
+        policy.Property(x => x.Id).HasColumnName("id");
+        policy.Property(x => x.Name).HasColumnName("name").HasMaxLength(200);
+        policy.Property(x => x.Description).HasColumnName("description").HasMaxLength(1000);
+        policy.Property(x => x.Kind).HasColumnName("kind").HasMaxLength(20).IsRequired();
+        policy.Property(x => x.Effect).HasColumnName("effect").HasMaxLength(10).IsRequired();
+        policy.Property(x => x.Schedule).HasColumnName("schedule").HasMaxLength(255);
+        policy.Property(x => x.Conditions).HasColumnName("conditions").HasColumnType("jsonb");
+        policy.Property(x => x.Priority).HasColumnName("priority");
+
+        var pa = modelBuilder.Entity<Identity.Domain.Entities.Policy.PolicyAssignment>();
+        pa.ToTable("idn_policy_assignment");
+        pa.HasKey(x => x.Id).HasName("pk_idn_policy_assignment");
+        pa.Property(x => x.Id).HasColumnName("id");
+        pa.Property(x => x.PolicyId).HasColumnName("policy_id");
+        pa.Property(x => x.TargetKind).HasColumnName("target_kind").HasMaxLength(20).IsRequired();
+        pa.Property(x => x.TargetId).HasColumnName("target_id").HasMaxLength(200).IsRequired();
+        pa.HasOne(x => x.Policy).WithMany()
+            .HasForeignKey(x => x.PolicyId).OnDelete(DeleteBehavior.Cascade)
+            .HasConstraintName("fk_idn_policy_assignment_policy");
+
+        var pdl = modelBuilder.Entity<PolicyDecisionLogEntity>();
+        pdl.ToTable("idn_policy_decision_log");
+        pdl.HasKey(x => x.Id).HasName("pk_idn_policy_decision_log");
+        pdl.Property(x => x.Id).HasColumnName("id");
+        pdl.Property(x => x.Subject).HasColumnName("subject").HasMaxLength(200).IsRequired();
+        pdl.Property(x => x.Resource).HasColumnName("resource").HasMaxLength(500).IsRequired();
+        pdl.Property(x => x.Decision).HasColumnName("decision").HasMaxLength(10).IsRequired();
+        pdl.Property(x => x.PolicyIds).HasColumnName("policy_ids").HasColumnType("text");
+        pdl.Property(x => x.OccurredAt).HasColumnName("occurred_at");
+        pdl.Property(x => x.CorrelationId).HasColumnName("correlation_id").HasMaxLength(100);
+
+        var mr = modelBuilder.Entity<ManagedResourceEntity>();
+        mr.ToTable("idn_resource");
+        mr.HasKey(x => x.Id).HasName("pk_idn_resource");
+        mr.Property(x => x.Id).HasColumnName("id");
+        mr.Property(x => x.Kind).HasColumnName("kind").HasMaxLength(20).IsRequired();
+        mr.Property(x => x.Identifier).HasColumnName("identifier").HasMaxLength(255).IsRequired();
+        mr.Property(x => x.DeviceId).HasColumnName("device_id");
+        mr.Property(x => x.OuId).HasColumnName("ou_id");
+        mr.HasOne(x => x.Device).WithMany()
+            .HasForeignKey(x => x.DeviceId).OnDelete(DeleteBehavior.SetNull)
+            .HasConstraintName("fk_idn_resource_device");
+        mr.HasOne(x => x.Ou).WithMany()
+            .HasForeignKey(x => x.OuId).OnDelete(DeleteBehavior.SetNull)
+            .HasConstraintName("fk_idn_resource_ou");
+
+        var cs = modelBuilder.Entity<ComplianceStateEntity>();
+        cs.ToTable("idn_compliance_state");
+        cs.HasKey(x => x.Id).HasName("pk_idn_compliance_state");
+        cs.Property(x => x.Id).HasColumnName("id");
+        cs.Property(x => x.DeviceId).HasColumnName("device_id");
+        cs.Property(x => x.PolicyId).HasColumnName("policy_id");
+        cs.Property(x => x.State).HasColumnName("state").HasMaxLength(20).IsRequired();
+        cs.Property(x => x.CheckedAt).HasColumnName("checked_at");
+        cs.HasOne(x => x.Device).WithMany()
+            .HasForeignKey(x => x.DeviceId).OnDelete(DeleteBehavior.Cascade)
+            .HasConstraintName("fk_idn_compliance_state_device");
+        cs.HasOne(x => x.Policy).WithMany()
+            .HasForeignKey(x => x.PolicyId).OnDelete(DeleteBehavior.SetNull)
+            .HasConstraintName("fk_idn_compliance_state_policy");
+
+        var adConn = modelBuilder.Entity<AdConnection>();
+        adConn.ToTable("idn_ad_connection");
+        adConn.HasKey(x => x.Id).HasName("pk_idn_ad_connection");
+        adConn.Property(x => x.Id).HasColumnName("id");
+        adConn.Property(x => x.Name).HasColumnName("name").HasMaxLength(200).IsRequired();
+        adConn.Property(x => x.Host).HasColumnName("host").HasMaxLength(255).IsRequired();
+        adConn.Property(x => x.Port).HasColumnName("port");
+        adConn.Property(x => x.BaseDn).HasColumnName("base_dn").HasMaxLength(500).IsRequired();
+        adConn.Property(x => x.BindDn).HasColumnName("bind_dn").HasMaxLength(500).IsRequired();
+        adConn.Property(x => x.BindPasswordRef).HasColumnName("bind_password_ref").HasMaxLength(300);
+        adConn.Property(x => x.UseLdaps).HasColumnName("use_ldaps");
+
+        var adRun = modelBuilder.Entity<AdSyncRun>();
+        adRun.ToTable("idn_ad_sync_run");
+        adRun.HasKey(x => x.Id).HasName("pk_idn_ad_sync_run");
+        adRun.Property(x => x.Id).HasColumnName("id");
+        adRun.Property(x => x.ConnectionId).HasColumnName("connection_id");
+        adRun.Property(x => x.StartedAt).HasColumnName("started_at");
+        adRun.Property(x => x.FinishedAt).HasColumnName("finished_at");
+        adRun.Property(x => x.Status).HasColumnName("status").HasMaxLength(20).IsRequired();
+        adRun.Property(x => x.UsersSynced).HasColumnName("users_synced");
+        adRun.Property(x => x.Error).HasColumnName("error").HasColumnType("text");
+        adRun.HasOne<AdConnection>().WithMany()
+            .HasForeignKey(x => x.ConnectionId).OnDelete(DeleteBehavior.Cascade)
+            .HasConstraintName("fk_idn_ad_sync_run_connection");
 
         // Shared audit columns for every AuditableEntity-derived table.
         foreach (var entity in modelBuilder.Model.GetEntityTypes()
