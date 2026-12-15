@@ -54,7 +54,9 @@ public static class AuthorizationPersistenceExtensions
         services.AddTransient<IPolicyEvaluator, PolicyEvaluator>();
         services.AddSingleton<IEndpointOrchestrator, NoOpEndpointOrchestrator>();
         services.AddSingleton<INetworkAccessPolicy, DefaultNetworkAccessPolicy>();
+        services.AddSingleton<AdCertificateValidator>();
         services.AddSingleton<IActiveDirectoryProvisioner, LdapDirectoryProvisioner>();
+        services.AddSingleton<IAdCredentialResolver, ConfigurationAdCredentialResolver>();
         // A business role is a database row now, so membership is a row in idn_user_role, not a Keycloak group.
         services.AddScoped<IUserRoleMapping, DatabaseUserRoleMapping>();
         services.AddScoped<Identity.Application.Scope.IUserScopeReader, UserScopeStore>();

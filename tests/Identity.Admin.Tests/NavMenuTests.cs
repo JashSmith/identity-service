@@ -39,8 +39,8 @@ public sealed class NavMenuTests : BunitContext
     {
         var menu = RenderAs(Permissions.UsersRead, Permissions.SettingsRead);
 
-        Assert.Equal(["/", "/users", "/settings"], Links(menu));
-        Assert.Equal(["هویت و دسترسی", "سیاست‌ها"], menu.FindAll(".av-nav__title").Select(t => t.TextContent));
+        Assert.Equal(["/", "/users", "/policy", "/settings", "/endpoints"], Links(menu));
+        Assert.Equal(["هویت و دسترسی", "سیاست‌ها", "سامانه"], menu.FindAll(".av-nav__title").Select(t => t.TextContent));
     }
 
     [Fact]
@@ -49,7 +49,7 @@ public sealed class NavMenuTests : BunitContext
         var menu = RenderAs(Permissions.UsersRead, Permissions.RolesRead, Permissions.ScopesRead, Permissions.ApplicationsRead,
             Permissions.SchedulesRead, Permissions.SettingsRead, Permissions.SystemRead);
 
-        Assert.Equal(["/", "/users", "/roles", "/scopes", "/claims", "/applications", "/schedules", "/settings", "/tenants"], Links(menu));
+        Assert.Equal(["/", "/users", "/roles", "/scopes", "/claims", "/applications", "/schedules", "/policy", "/settings", "/tenants", "/endpoints"], Links(menu));
         Assert.NotNull(menu.Find("nav[aria-label]"));
     }
 

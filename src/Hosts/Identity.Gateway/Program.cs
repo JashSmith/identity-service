@@ -25,6 +25,11 @@ if (builder.Environment.IsDevelopment())
 }
 
 builder.Services.AddSingleton(TimeProvider.System);
+// Device agents authenticate with an mTLS client certificate; the handler validates it against idn_device_credential.
+builder.Services.AddDeviceCertificateAuthentication();
+// Request (but do not require) client certificates on TLS endpoints; the device policy enforces the presence.
+builder.WebHost.ConfigureKestrel(kestrel => kestrel.ConfigureHttpsDefaults(https =>
+    https.ClientCertificateMode = Microsoft.AspNetCore.Server.Kestrel.Https.ClientCertificateMode.AllowCertificate));
 // One error contract: RFC 9457 problem details with a stable "code" (see Errors/ErrorResults).
 builder.Services.AddProblemDetails();
 builder.Services.AddExceptionHandler<Identity.Gateway.Errors.GlobalExceptionHandler>();

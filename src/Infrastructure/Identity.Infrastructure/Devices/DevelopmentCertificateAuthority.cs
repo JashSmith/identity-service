@@ -27,7 +27,7 @@ public sealed class DevelopmentCertificateAuthority : ICertificateAuthority
             using var cert = req.CreateSelfSigned(now.AddMinutes(-1), expires);
             var certPem = cert.ExportCertificatePem();
             var keyPem = rsa.ExportPkcs8PrivateKeyPem();
-            var thumbprint = cert.Thumbprint;
+            var thumbprint = Identity.Application.Devices.DeviceThumbprint.FromCertificate(cert);
             return Task.FromResult(Result<IssuedCertificate>.Success(
                 new IssuedCertificate(thumbprint, certPem, keyPem, now, expires)));
         }

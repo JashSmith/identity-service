@@ -38,10 +38,13 @@ public sealed class TenantRegistry
     public TenantRegistry(IConfiguration cfg)
     {
         _defaultBaseUrl = (cfg["Identity:KeycloakAdmin:BaseUrl"] ?? cfg["Identity:Keycloak:BaseUrl"] ?? "http://localhost:8080").TrimEnd('/');
-        // Tokens are issued as <issuer base>/realms/<realm>; the base is the configured authority without its realm.
+        // Tokens are issued as <issuer base>/realms/<realm>; the base is the configured authority without its realm,
+        // else the public Keycloak URL (when containers use an internal admin URL), else the admin base URL.
         var authority = cfg["Identity:Authority"]?.TrimEnd('/');
         var realmsAt = authority?.LastIndexOf("/realms/", StringComparison.Ordinal) ?? -1;
-        _issuerBase = realmsAt > 0 ? authority![..realmsAt] : _defaultBaseUrl;
+        var publicBase = cfg["Identity:Keycloak:PublicBaseUrl"]?.TrimEnd('/');
+        _issuerBase = realmsAt > 0 ? authority![..realmsAt]
+            : string.IsNullOrWhiteSpace(publicBase) ? _defaultBaseUrl : publicBase;
 
         // Organizations created by the first-run setup; the gateway reads the same file as the setup service.
         foreach (var stored in TenantStore.Read(cfg["Identity:TenantStore:Path"]))

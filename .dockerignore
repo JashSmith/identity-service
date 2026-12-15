@@ -1,0 +1,8 @@
+.git
+**/bin
+**/obj
+identity-data
+node_modules
+**/TestResults
+*.log
+.env

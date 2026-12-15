@@ -1,3 +1,4 @@
+using System.Security.Claims;
 using Identity.Application;
 using Identity.Application.Devices;
 using Identity.Contracts.Devices;
@@ -34,6 +35,18 @@ public static class DeviceEndpoints
         })
         .WithName("DeviceToken")
         .Produces<DeviceTokenResponse>(200).ProducesProblem(400).ProducesProblem(502);
+
+        // The calling device, authenticated by its mTLS client certificate.
+        g.MapGet("me", async (ClaimsPrincipal user, IDeviceStore store, CancellationToken ct) =>
+            {
+                var idText = user.FindFirst(DeviceCertificateAuthenticationHandler.DeviceIdClaim)?.Value;
+                if (!Guid.TryParse(idText, out var id)) return Results.Unauthorized();
+                var result = await store.GetAsync(id, ct);
+                return result.ToHttpResult(device => device is null ? Results.NotFound() : Results.Ok(device));
+            })
+            .RequireAuthorization(DeviceCertificateAuthenticationExtensions.Policy)
+            .WithName("GetCurrentDevice")
+            .Produces<Device>(200).ProducesProblem(401);
 
         g.MapGet("", async (IDeviceStore store, CancellationToken ct) =>
                 (await store.ListAsync(ct)).ToHttpResult(list => Results.Ok(list)))
