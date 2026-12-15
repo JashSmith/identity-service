@@ -16,9 +16,11 @@ public sealed class RealmTemplateTests
 
         Assert.Equal("branch-north", realm["realm"]!.GetValue<string>());
         Assert.Equal("شعبه \"شمال\"", realm["displayName"]!.GetValue<string>());
-        var clients = realm["clients"]!.AsArray().ToDictionary(c => c!["clientId"]!.GetValue<string>(), c => c!["secret"]!.GetValue<string>());
-        Assert.Equal("admin-secret", clients[RealmTemplate.GatewayAdminClient]);
-        Assert.Equal("gateway-secret", clients[RealmTemplate.GatewayClient]);
+        var clients = realm["clients"]!.AsArray().ToDictionary(c => c!["clientId"]!.GetValue<string>());
+        Assert.Equal("admin-secret", clients[RealmTemplate.GatewayAdminClient]!["secret"]!.GetValue<string>());
+        Assert.Equal("gateway-secret", clients[RealmTemplate.GatewayClient]!["secret"]!.GetValue<string>());
+        Assert.Null(clients["nexid-device"]!["secret"]);
+        Assert.True(clients["nexid-device"]!["publicClient"]!.GetValue<bool>());
     }
 
     [Fact]
@@ -41,7 +43,8 @@ public sealed class RealmTemplateTests
         var text = RealmTemplate.Load().ToJsonString();
 
         Assert.DoesNotContain("\"value\"", text);
-        Assert.All(RealmTemplate.Load()["clients"]!.AsArray(), c => Assert.Equal("", c!["secret"]!.GetValue<string>()));
+        Assert.All(RealmTemplate.Load()["clients"]!.AsArray()
+            .Where(c => c!["publicClient"]?.GetValue<bool>() != true), c => Assert.Equal("", c!["secret"]!.GetValue<string>()));
     }
 
     [Fact]
