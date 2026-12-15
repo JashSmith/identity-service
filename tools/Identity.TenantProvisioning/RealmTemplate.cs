@@ -66,6 +66,8 @@ public static partial class RealmTemplate
 
         foreach (var client in realm["clients"]!.AsArray().Select(c => c!.AsObject()))
         {
+            // Public clients (e.g. nexid-device) have no secret.
+            if (client["publicClient"]?.GetValue<bool>() == true) continue;
             client["secret"] = client["clientId"]!.GetValue<string>() switch
             {
                 GatewayAdminClient => secrets.GatewayAdminClientSecret,
