@@ -1,3 +1,4 @@
+using System.Data;
 using System.Reflection;
 using Identity.Application;
 using Microsoft.EntityFrameworkCore;
@@ -32,21 +33,45 @@ public sealed class AuthorizationSchemaInitializer(
         if (scripts.Length == 0)
             return Error.Upstream("db.schema_missing", "The authorization schema scripts are not embedded in this build.");
 
-        await db.Database.ExecuteSqlRawAsync($"SELECT pg_advisory_lock({LockKey})", ct);
+        // Raw ADO instead of ExecuteSqlRawAsync: EF Core treats braces in the script as format
+        // placeholders (e.g. jsonb '{}'), and a single open connection keeps the session-level
+        // advisory lock on the connection that also runs the scripts.
+        var connection = db.Database.GetDbConnection();
+        var opened = connection.State != ConnectionState.Open;
+        if (opened) await connection.OpenAsync(ct);
         try
         {
-            foreach (var name in scripts)
+            await using (var lockCommand = Command(connection, $"SELECT pg_advisory_lock({LockKey})"))
+                await lockCommand.ExecuteNonQueryAsync(ct);
+            try
             {
-                var sql = await ReadAsync(name, ct);
-                await db.Database.ExecuteSqlRawAsync(sql, ct);
-                _logger.LogInformation("Applied authorization schema script {Script}", name);
+                foreach (var name in scripts)
+                {
+                    var sql = await ReadAsync(name, ct);
+                    await using var command = Command(connection, sql);
+                    await command.ExecuteNonQueryAsync(ct);
+                    _logger.LogInformation("Applied authorization schema script {Script}", name);
+                }
+            }
+            finally
+            {
+                await using var unlockCommand = Command(connection, $"SELECT pg_advisory_unlock({LockKey})");
+                await unlockCommand.ExecuteNonQueryAsync(CancellationToken.None);
             }
         }
         finally
         {
-            await db.Database.ExecuteSqlRawAsync($"SELECT pg_advisory_unlock({LockKey})", CancellationToken.None);
+            if (opened) await connection.CloseAsync();
         }
         return Result.Success();
+    }
+
+    private static System.Data.Common.DbCommand Command(System.Data.Common.DbConnection connection, string sql)
+    {
+        var command = connection.CreateCommand();
+        command.CommandText = sql;
+        command.CommandType = CommandType.Text;
+        return command;
     }
 
     private static async Task<string> ReadAsync(string name, CancellationToken ct)
